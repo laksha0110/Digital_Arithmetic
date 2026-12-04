@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digital arithmetic · Study corner</title>
+<meta name="description" content="Animated walkthroughs of how computers do arithmetic in binary.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600&family=Nunito:wght@400;600;700&family=Caveat:wght@600&display=swap">
+<style>
+/* Same study-corner look as the homepage: dot-grid paper, ink blue, butter, coral, sage.
+   IDEA: a subject divider in a ring binder — a coloured tab, then index cards for each topic. */
+:root{color-scheme:light dark;--bg:light-dark(#f5f8fc,#0f1830);--dotc:light-dark(#d3dceb,#223156);--ink:light-dark(#1f3358,#e9eefb);--sub:light-dark(#53627f,#aab6d3);--mute:light-dark(#76839c,#7f8cab);--card:light-dark(#ffffff,#16224a);--line:light-dark(#dfe6f1,#2a3a68);--blue:light-dark(#2f5597,#7aa2f7);--butter:#ffd166;--coral:#f2665e;--sage:#7fb48f;--wall:light-dark(#e6eefa,#16234a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:17px/1.6 Nunito,system-ui,sans-serif;overflow-x:clip;background-color:var(--bg);background-image:radial-gradient(var(--dotc) 1.2px,transparent 1.3px);background-size:22px 22px}
+h1,h2,h3{font-family:Sora,Nunito,sans-serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+.wrap{max-width:1180px;margin:0 auto}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+.hand{font-family:Caveat,cursive;font-weight:600}
+a:focus-visible,button:focus-visible{outline:3px solid var(--coral);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:18px;padding-bottom:0}
+.logo{display:flex;align-items:center;gap:10px;font:600 19px Sora,sans-serif;color:var(--ink);text-decoration:none}
+.logo i{width:34px;height:34px;border-radius:10px;background:var(--butter);display:grid;place-items:center;font-style:normal;color:#1f3358;transform:rotate(-6deg)}
+.crumb{font-weight:700;color:var(--sub);font-size:15px}
+.crumb a{color:var(--sub);text-decoration:none;display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
+.crumb a:hover{color:var(--ink)}
+</style>
+<nav class="band wrap" aria-label="Main">
+  <a class="logo" href="../"><i aria-hidden="true">✎</i>study corner</a>
+  <div class="crumb"><a href="../">Home</a> / <span>Digital arithmetic</span></div>
+</nav>
+
+<style>
+.head{display:grid;gap:24px;grid-template-columns:minmax(0,1fr);align-items:center;padding-top:clamp(20px,3vw,36px)}
+@media(min-width:860px){.head{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+.tabchip{display:inline-block;background:var(--butter);color:#1f3358;font-weight:700;font-size:14px;padding:6px 16px;border-radius:10px 10px 0 0;margin-bottom:0}
+.divider{background:var(--card);border:1px solid var(--line);border-radius:0 22px 22px 22px;padding:clamp(22px,3.5vw,38px)}
+.divider h1{font-size:clamp(36px,5vw,54px)}
+.divider p{color:var(--sub);font-size:19px;margin:14px 0 0;max-width:52ch}
+.board{position:relative;background:var(--wall);border-radius:22px;padding:28px 24px;display:grid;gap:16px;justify-items:center}
+.bits{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.bits b{width:clamp(34px,4.5vw,44px);aspect-ratio:1;border-radius:9px;display:grid;place-items:center;font:600 clamp(16px,2vw,20px) Sora,sans-serif;background:var(--card);border:1px solid var(--line)}
+.bits b.y{background:var(--butter);border-color:var(--butter);color:#1f3358}
+.bits b.c{background:#f9a8a3;border-color:#f9a8a3;color:#5a1c1a}
+.board .hand{font-size:clamp(22px,3vw,28px);color:var(--sub)}
+@media (prefers-reduced-motion:no-preference){.bits b.y{animation:hop 2.6s ease-in-out infinite}}
+@keyframes hop{50%{transform:translateY(-6px)}}
+</style>
+<header class="band wrap head">
+  <div>
+    <span class="tabchip">Subject</span>
+    <div class="divider">
+      <h1>Digital arithmetic</h1>
+      <p>How a processor adds, subtracts, multiplies and divides using nothing but bits, shifts and registers. Pick a topic to watch it happen step by step.</p>
+    </div>
+  </div>
+  <div class="board" aria-hidden="true">
+    <div class="bits"><b>1</b><b>0</b><b class="y">1</b><b>1</b></div>
+    <div class="hand">÷ 0011 = ?</div>
+    <div class="bits"><b>0</b><b>0</b><b class="c">1</b><b>1</b></div>
+  </div>
+</header>
+
+<style>
+.group h2{font-size:clamp(26px,3vw,34px);display:flex;align-items:center;gap:12px}
+.group h2 .n{font:600 14px Nunito,sans-serif;color:var(--sub);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 12px}
+.group .lead{color:var(--sub);margin:8px 0 28px;max-width:62ch}
+.cards{display:grid;gap:26px;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}
+.icard{position:relative;display:flex;flex-direction:column;gap:10px;padding:34px 22px 22px;border-radius:14px;background-color:var(--card);background-image:repeating-linear-gradient(to bottom,transparent 0 31px,var(--wall) 31px 32px);background-position:0 18px;border:1px solid var(--line);color:inherit;text-decoration:none;transition:transform .2s}
+.icard:hover{transform:translateY(-4px) rotate(-.6deg)}
+.icard::before{content:"";position:absolute;top:-11px;left:50%;width:86px;height:24px;margin-left:-43px;background:var(--tape,#ffd166);opacity:.85;transform:rotate(-3deg);border-radius:3px}
+.tag{align-self:flex-start;font-size:13px;font-weight:700;padding:3px 11px;border-radius:999px;background:var(--wall);color:var(--blue)}
+.icard h3{font-size:20px}
+.icard p{margin:0;color:var(--sub);font-size:16px}
+.icard .go{margin-top:auto;padding-top:8px;font-weight:700;color:var(--coral)}
+.next{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;border:2px dashed var(--line);border-radius:14px;padding:28px;color:var(--mute);min-height:190px}
+.next .hand{font-size:30px;color:var(--sub)}
+</style>
+<main>
+<!-- TOPIC GROUP: copy from here to "END TOPIC GROUP" to add a new group, like Multiplication. -->
+<section class="band wrap group">
+  <h2>Division <span class="n">4 pages</span></h2>
+  <p class="lead">Binary long division, the way hardware does it: shift, try a subtraction, and decide what the next quotient bit is.</p>
+  <div class="cards">
+
+    <!-- TOPIC CARD: copy from here to "END TOPIC CARD" to add a topic.
+         href: the topic's folder (like "booth/"). --tape changes the tape colour. -->
+    <a class="icard" href="division/#restoring" style="--tape:#ffd166">
+      <span class="tag">Animated</span>
+      <h3>Restoring division</h3>
+      <p>Subtract the divisor each cycle, and add it straight back whenever the result goes negative.</p>
+      <span class="go">Open →</span>
+    </a>
+    <!-- END TOPIC CARD -->
+
+    <a class="icard" href="division/#non-restoring" style="--tape:#9fd3b1">
+      <span class="tag">Animated</span>
+      <h3>Non-restoring division</h3>
+      <p>Skip the undo: let A stay negative and add instead of subtract on the next cycle.</p>
+      <span class="go">Open →</span>
+    </a>
+
+    <a class="icard" href="division/#compare" style="--tape:#f9a8a3">
+      <span class="tag">Comparison</span>
+      <h3>Restoring vs non-restoring</h3>
+      <p>Full step tables for both on the same numbers, plus why skipping the restore still works.</p>
+      <span class="go">Open →</span>
+    </a>
+
+    <a class="icard" href="division/#checklist" style="--tape:#b9c8f5">
+      <span class="tag">Checklist</span>
+      <h3>Questions to ask while computing</h3>
+      <p>The checks that catch most mistakes when you do these divisions by hand.</p>
+      <span class="go">Open →</span>
+    </a>
+
+  </div>
+</section>
+<!-- END TOPIC GROUP -->
+
+<section class="band wrap group" style="padding-top:0">
+  <div class="next"><span class="hand">more topics coming soon</span><span>New pages land here as I study.</span></div>
+</section>
+</main>
+
+<footer class="band wrap" style="padding-top:12px;padding-bottom:36px;text-align:center">
+  <a href="../" style="color:var(--sub);font-weight:700;text-decoration:none;display:inline-flex;min-height:44px;align-items:center">← Back to the study corner</a>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study corner</title>
+<meta name="description" content="A cosy little study corner: notes, animated explainers and a focus timer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600&family=Nunito:wght@400;600;700&family=Caveat:wght@600&display=swap">
+<style>
+/* VOICE: warm, encouraging, tidy — a friend's well-kept study desk.
+   IDEA: a dot-grid notebook page with an illustrated desk, index cards and sticky notes.
+   PICTURE: desk scene under a lamp — open notebook, steaming mug, plant, sticky notes.
+   COLOUR and TYPE: ink blue, butter-yellow lamp light, coral accent, sage plant; Sora + Nunito + Caveat notes.
+   LAYOUT: nav, hero with desk scene, index-card pages, timer and tips side by side, footer. */
+:root{color-scheme:light dark;--bg:light-dark(#f5f8fc,#0f1830);--dotc:light-dark(#d3dceb,#223156);--ink:light-dark(#1f3358,#e9eefb);--sub:light-dark(#53627f,#aab6d3);--mute:light-dark(#76839c,#7f8cab);--card:light-dark(#ffffff,#16224a);--line:light-dark(#dfe6f1,#2a3a68);--blue:light-dark(#2f5597,#7aa2f7);--butter:#ffd166;--coral:#f2665e;--sage:#7fb48f;--wall:light-dark(#e6eefa,#16234a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:17px/1.6 Nunito,system-ui,sans-serif;overflow-x:clip;background-color:var(--bg);background-image:radial-gradient(var(--dotc) 1.2px,transparent 1.3px);background-size:22px 22px}
+h1,h2,h3{font-family:Sora,Nunito,sans-serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+.wrap{max-width:1180px;margin:0 auto}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+.hand{font-family:Caveat,cursive;font-weight:600}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;font:700 16px Nunito,sans-serif;text-decoration:none;cursor:pointer;border:2px solid var(--ink);color:var(--ink);background:transparent;transition:transform .15s}
+.btn:hover{transform:translateY(-2px)}.btn.fill{background:var(--ink);color:var(--bg)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--coral);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:18px;padding-bottom:0}
+.logo{display:flex;align-items:center;gap:10px;font:600 19px Sora,sans-serif;color:var(--ink);text-decoration:none}
+.logo i{width:34px;height:34px;border-radius:10px;background:var(--butter);display:grid;place-items:center;font-style:normal;color:#1f3358;transform:rotate(-6deg)}
+.nl{display:flex;gap:4px;flex-wrap:wrap}
+.nl a{color:var(--sub);text-decoration:none;font-weight:700;padding:10px 14px;border-radius:999px}
+.nl a:hover{background:var(--card);color:var(--ink)}
+</style>
+<nav class="band wrap" aria-label="Main">
+  <a class="logo" href="./"><i aria-hidden="true">✎</i>study corner</a>
+  <div class="nl"><a href="#pages">Subjects</a><a href="#focus">Focus timer</a><a href="#tips">Study tips</a></div>
+</nav>
+
+<style>
+.hero{display:grid;gap:clamp(20px,4vw,48px);grid-template-columns:minmax(0,1fr);align-items:center;padding-top:clamp(20px,3vw,40px)}
+@media(min-width:880px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}}
+.chip{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:700;font-size:15px;color:var(--sub);margin-bottom:18px}
+.chip b{width:9px;height:9px;border-radius:50%;background:var(--sage)}
+.hero h1{font-size:clamp(38px,5.6vw,58px)}
+.hero h1 span{position:relative;white-space:nowrap}
+.hero h1 span::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.06em;height:.32em;background:var(--butter);opacity:.7;z-index:-1;border-radius:4px;transform:rotate(-1deg)}
+.hero p{font-size:19px;color:var(--sub);max-width:46ch;margin:18px 0 26px}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.scene{width:100%;height:auto;display:block}
+@media (prefers-reduced-motion:no-preference){
+.steam path{animation:rise 3.2s ease-in-out infinite}.steam path:nth-child(2){animation-delay:1.1s}.steam path:nth-child(3){animation-delay:2.1s}
+.glow{animation:breathe 5s ease-in-out infinite}}
+@keyframes rise{0%{transform:translateY(8px);opacity:0}35%{opacity:.8}100%{transform:translateY(-22px);opacity:0}}
+@keyframes breathe{50%{opacity:.75}}
+</style>
+<header class="band wrap hero">
+  <div>
+    <div class="chip"><b aria-hidden="true"></b><span id="greet">Hello there</span></div>
+    <h1>Welcome to my <span>study corner</span></h1>
+    <p>Notes, animated explainers and little tools that make tricky topics click. Grab a drink, pick a page, and let's learn something.</p>
+    <div class="cta"><a class="btn fill" href="#pages">Browse subjects</a><a class="btn" href="#focus">Start a focus session</a></div>
+  </div>
+  <svg class="scene" viewBox="0 0 560 420" role="img" aria-labelledby="sceneT">
+    <title id="sceneT">A cosy desk under a lamp with an open notebook, a steaming mug, a plant and sticky notes</title>
+    <defs><clipPath id="room"><rect x="20" y="20" width="520" height="372" rx="28"/></clipPath></defs>
+    <g clip-path="url(#room)">
+    <rect x="20" y="20" width="520" height="300" fill="var(--wall)"/>
+    <ellipse class="glow" cx="330" cy="250" rx="190" ry="110" fill="#ffd166" opacity=".45"/>
+    <g transform="rotate(-5 95 95)"><rect x="55" y="55" width="86" height="80" rx="6" fill="#ffd166"/><text x="98" y="92" text-anchor="middle" class="hand" font-size="20" fill="#1f3358">you've</text><text x="98" y="116" text-anchor="middle" class="hand" font-size="20" fill="#1f3358">got this</text></g>
+    <g transform="rotate(4 205 90)"><rect x="168" y="58" width="74" height="70" rx="6" fill="#f9a8a3"/><text x="205" y="99" text-anchor="middle" class="hand" font-size="22" fill="#5a1c1a">Q ÷ M</text></g>
+    <rect x="20" y="310" width="520" height="22" rx="6" fill="var(--blue)"/>
+    <rect x="20" y="332" width="520" height="60" rx="0" fill="var(--blue)" opacity=".55"/>
+    <polygon points="404,118 470,118 520,312 330,312" fill="#ffd166" opacity=".28"/>
+    <line x1="470" y1="306" x2="488" y2="190" stroke="var(--ink)" stroke-width="7" stroke-linecap="round"/>
+    <line x1="488" y1="190" x2="446" y2="122" stroke="var(--ink)" stroke-width="7" stroke-linecap="round"/>
+    <polygon points="396,120 476,96 486,128 412,140" fill="var(--coral)"/>
+    <ellipse cx="470" cy="309" rx="36" ry="7" fill="var(--ink)"/>
+    <g transform="translate(290 312)">
+      <path d="M-120 0 L-112 -86 Q-60 -96 0 -84 L0 0 Q-60 -10 -120 0Z" fill="#ffffff"/>
+      <path d="M120 0 L112 -86 Q60 -96 0 -84 L0 0 Q60 -10 120 0Z" fill="#fbfcff"/>
+      <g stroke="#cdd8ea" stroke-width="1.5">
+        <line x1="-104" y1="-64" x2="-10" y2="-62"/><line x1="-105" y1="-48" x2="-10" y2="-46"/><line x1="-106" y1="-32" x2="-10" y2="-30"/><line x1="-107" y1="-16" x2="-10" y2="-14"/>
+        <line x1="10" y1="-62" x2="104" y2="-64"/><line x1="10" y1="-46" x2="105" y2="-48"/><line x1="10" y1="-30" x2="106" y2="-32"/><line x1="10" y1="-14" x2="107" y2="-16"/>
+      </g>
+      <line x1="0" y1="-84" x2="0" y2="0" stroke="#b9c6dc" stroke-width="2"/>
+      <text x="-58" y="-38" text-anchor="middle" class="hand" font-size="24" fill="#2f5597">1011</text>
+      <text x="58" y="-38" text-anchor="middle" class="hand" font-size="24" fill="#f2665e">÷ 11</text>
+    </g>
+    <g transform="rotate(-18 340 322)"><rect x="300" y="316" width="96" height="10" rx="3" fill="#ffd166"/><polygon points="396,316 412,321 396,326" fill="#f1c9a1"/><rect x="292" y="316" width="10" height="10" rx="2" fill="var(--coral)"/></g>
+    <rect x="92" y="248" width="56" height="64" rx="10" fill="var(--coral)"/>
+    <path d="M148 262 q22 0 22 18 q0 18 -22 18" fill="none" stroke="var(--coral)" stroke-width="8"/>
+    <rect x="96" y="252" width="48" height="10" rx="5" fill="#ffffff" opacity=".35"/>
+    <g class="steam" fill="none" stroke="var(--sub)" stroke-width="3" stroke-linecap="round" opacity=".7">
+      <path d="M108 236 q-8 -12 0 -24 q8 -12 0 -24"/><path d="M122 236 q-8 -12 0 -24 q8 -12 0 -24"/><path d="M136 236 q-8 -12 0 -24 q8 -12 0 -24"/>
+    </g>
+    <path d="M36 312 L42 272 L76 272 L82 312Z" fill="#e7a57a"/>
+    <g fill="var(--sage)"><ellipse cx="46" cy="246" rx="11" ry="26" transform="rotate(-28 46 246)"/><ellipse cx="72" cy="242" rx="11" ry="28" transform="rotate(24 72 242)"/><ellipse cx="59" cy="232" rx="10" ry="30"/></g>
+    </g>
+  </svg>
+</header>
+
+<style>
+.sec h2{font-size:clamp(28px,3.4vw,38px)}
+.sec .lead{color:var(--sub);margin:8px 0 28px;max-width:60ch}
+.cards{display:grid;gap:26px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.icard{position:relative;display:flex;flex-direction:column;gap:10px;padding:34px 24px 22px;border-radius:14px;background-color:var(--card);background-image:repeating-linear-gradient(to bottom,transparent 0 31px,var(--wall) 31px 32px);background-position:0 18px;border:1px solid var(--line);color:inherit;text-decoration:none;transition:transform .2s}
+.icard:hover{transform:translateY(-4px) rotate(-.6deg)}
+.icard::before{content:"";position:absolute;top:-11px;left:50%;width:92px;height:24px;margin-left:-46px;background:var(--tape,#ffd166);opacity:.85;transform:rotate(-3deg);border-radius:3px}
+.tag{align-self:flex-start;font-size:13px;font-weight:700;padding:3px 11px;border-radius:999px;background:var(--wall);color:var(--blue)}
+.icard h3{font-size:21px}
+.icard p{margin:0;color:var(--sub);font-size:16px}
+.icard .go{margin-top:auto;padding-top:8px;font-weight:700;color:var(--coral)}
+.next{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;border:2px dashed var(--line);border-radius:14px;padding:28px;color:var(--mute);min-height:200px}
+.next .hand{font-size:30px;color:var(--sub)}
+</style>
+<main>
+<section class="band wrap sec" id="pages">
+  <h2>Subjects</h2>
+  <p class="lead">Pick a subject to see its topics. Each topic is an interactive explainer that walks through the idea step by step.</p>
+  <div class="cards">
+
+    <!-- PAGE CARD: copy from here to "END PAGE CARD" to add a subject or page.
+         href: a folder on this site (like "databases/") or a full web address.
+         style="--tape:..." changes the tape colour (try #9fd3b1 or #f9a8a3). -->
+    <a class="icard" href="digital-arithmetic/" style="--tape:#ffd166">
+      <span class="tag">Subject</span>
+      <h3>Digital arithmetic</h3>
+      <p>How computers do maths in binary. Restoring and non-restoring division, animated step by step.</p>
+      <span class="go">Open subject →</span>
+    </a>
+    <!-- END PAGE CARD -->
+
+    <div class="next"><span class="hand">more coming soon</span><span>New pages land here as I study.</span></div>
+  </div>
+</section>
+
+<style>
+.duo{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.duo{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:clamp(20px,3vw,32px)}
+.modes{display:flex;gap:6px;flex-wrap:wrap;background:var(--wall);padding:5px;border-radius:22px;margin:18px 0 22px;width:fit-content;max-width:100%}
+.modes button{min-height:42px;padding:0 16px;border:0;border-radius:999px;background:transparent;color:var(--sub);font:700 15px Nunito,sans-serif;cursor:pointer}
+.modes button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(20,40,80,.15)}
+.tmr{display:flex;align-items:center;gap:clamp(18px,4vw,36px);flex-wrap:wrap}
+.ring{position:relative;width:clamp(170px,26vw,220px);aspect-ratio:1;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .t{position:absolute;inset:0;display:grid;place-items:center;font:600 clamp(36px,5vw,48px) Sora,sans-serif;font-variant-numeric:tabular-nums}
+.tside{display:flex;flex-direction:column;gap:12px}
+.tside .row{display:flex;gap:10px;flex-wrap:wrap}
+.done{font-size:15px;color:var(--sub)}
+.done b{color:var(--ink)}
+.cups{display:flex;gap:4px;font-size:20px;min-height:28px;color:var(--coral)}
+.note{align-self:start;position:relative;background:#ffe8a3;color:#3a2f12;border-radius:6px 6px 22px 6px;padding:30px 28px 26px;transform:rotate(1.2deg)}
+:root[data-theme=dark] .note{background:#f2d985}
+.note h2{font-size:24px;color:#3a2f12}
+.note::before{content:"";position:absolute;top:-12px;left:28px;width:84px;height:24px;background:#9fd3b1;opacity:.85;transform:rotate(-4deg);border-radius:3px}
+.tip{font-family:Caveat,cursive;font-weight:600;font-size:clamp(26px,3vw,32px);line-height:1.25;margin:18px 0 22px;min-height:3.8em}
+.note .btn{border-color:#3a2f12;color:#3a2f12}
+.tc{font-size:14px;opacity:.75;margin-left:10px}
+</style>
+<section class="band wrap duo">
+  <div class="pane sec" id="focus">
+    <h2>Focus timer</h2>
+    <div class="modes" role="group" aria-label="Timer mode">
+      <button data-m="25" aria-pressed="true">Focus 25</button><button data-m="5" aria-pressed="false">Short break 5</button><button data-m="15" aria-pressed="false">Long break 15</button>
+    </div>
+    <div class="tmr">
+      <div class="ring">
+        <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--wall)" stroke-width="10"/><circle id="arc" cx="60" cy="60" r="52" fill="none" stroke="var(--coral)" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="0"/></svg>
+        <div class="t" id="clock" aria-live="off">25:00</div>
+      </div>
+      <div class="tside">
+        <div class="row"><button class="btn fill" id="tGo">Start</button><button class="btn" id="tReset">Reset</button></div>
+        <div class="done">Focus sessions today: <b id="count">0</b></div>
+        <div class="cups" id="cups" aria-hidden="true"></div>
+        <div id="tMsg" class="done" role="status"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note" id="tips">
+    <h2>Study tip</h2>
+    <p class="tip" id="tip">Explain it out loud as if you're teaching a friend. The bits you stumble on are the bits to review.</p>
+    <button class="btn" id="tipNext">Another tip</button><span class="tc" id="tipN"></span>
+  </div>
+</section>
+</main>
+
+<footer class="band wrap" style="padding-top:12px;padding-bottom:36px;text-align:center;color:var(--mute);font-size:15px">
+  <span class="hand" style="font-size:24px;color:var(--sub)">keep going, you're doing great</span>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const now=new Date(),h=now.getHours();
+const g=h<5?'Up late? Be kind to yourself':h<12?'Good morning':h<18?'Good afternoon':'Good evening';
+$('greet').textContent=g+' · '+now.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
+
+const TIPS=["Explain it out loud as if you're teaching a friend. The bits you stumble on are the bits to review.","Test yourself before you reread. Trying to recall something makes it stick far better.","Work in short focused blocks, then stand up and move for a few minutes.","Space it out: review today, again in three days, then next week.","Write down where you got stuck, not just the answer. That's your revision list.","Put your phone in another room. Out of sight really does help.","Start with the smallest possible step. Opening the notes counts.","Mix up practice problems instead of doing ten of the same kind in a row.","Sleep is when memories settle. A rested brain beats an all-nighter."];
+let ti=0;const showTip=()=>{$('tip').textContent=TIPS[ti];$('tipN').textContent=(ti+1)+' of '+TIPS.length};
+$('tipNext').addEventListener('click',()=>{ti=(ti+1)%TIPS.length;showTip()});
+ti=now.getDate()%TIPS.length;showTip();
+
+const C=326.7,base=document.title,today=now.toDateString();
+let mins=25,left=25*60,endAt=0,iv=null,count=0;
+try{const s=JSON.parse(localStorage.getItem('sc-count')||'null');if(s&&s.d===today)count=s.n}catch(_){}
+const save=()=>{try{localStorage.setItem('sc-count',JSON.stringify({d:today,n:count}))}catch(_){}};
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+function draw(){$('clock').textContent=fmt(left);$('arc').setAttribute('stroke-dashoffset',String(C*(1-left/(mins*60))));
+$('count').textContent=count;$('cups').textContent='●'.repeat(Math.min(count,12));
+document.title=iv?fmt(left)+' · '+base:base}
+function tick(){left=Math.max(0,Math.round((endAt-Date.now())/1000));
+if(left===0){clearInterval(iv);iv=null;$('tGo').textContent='Start';
+if(mins===25){count++;save();$('tMsg').textContent='Session done. Time for a break!'}else $('tMsg').textContent='Break over. Ready for another round?';
+left=mins*60}draw()}
+$('tGo').addEventListener('click',()=>{if(iv){clearInterval(iv);iv=null;$('tGo').textContent='Resume';draw();return}
+$('tMsg').textContent='';endAt=Date.now()+left*1000;iv=setInterval(tick,250);$('tGo').textContent='Pause';draw()});
+$('tReset').addEventListener('click',()=>{clearInterval(iv);iv=null;left=mins*60;$('tGo').textContent='Start';$('tMsg').textContent='';draw()});
+document.querySelectorAll('.modes button').forEach(b=>b.addEventListener('click',()=>{
+document.querySelectorAll('.modes button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+clearInterval(iv);iv=null;mins=+b.dataset.m;left=mins*60;$('tGo').textContent='Start';$('tMsg').textContent='';draw()}));
+draw();
+}
+</script>
+</body>
+</html>

@@ -36,6 +36,7 @@ h2{font-size:clamp(26px,3.2vw,34px);margin-bottom:10px}
 :root[data-theme=dark] .top{background:#14246e}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .top{background:#14246e}}
 .top h1{font-size:clamp(32px,4.4vw,48px)}
+.home{display:inline-flex;align-items:center;min-height:44px;color:#fff;text-decoration:none;font-weight:500;font-size:15px;margin:-10px 0 6px}.home:hover{text-decoration:underline}
 .top p{margin:10px 0 22px;max-width:62ch;color:#dfe6ff}
 .bar{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-end}
 .tabs{display:inline-flex;background:rgba(255,255,255,.14);border-radius:12px;padding:4px;gap:4px}
@@ -47,6 +48,7 @@ h2{font-size:clamp(26px,3.2vw,34px);margin-bottom:10px}
 </style>
 <header class="top band">
   <div class="wrap">
+    <a class="home" href="../">← Digital arithmetic</a>
     <h1>Restoring vs non-restoring division</h1>
     <p>Watch a 4-bit division happen one register move at a time. Pick an algorithm, set the numbers, then step through or press play.</p>
     <div class="bar">
@@ -138,7 +140,7 @@ tr.fix td{background:var(--fix)}td.neg{color:var(--neg)}
 .stat b{display:block;font:600 clamp(22px,3vw,30px) "Space Grotesk",sans-serif;color:var(--ink)}
 .stat span{font-size:13px;color:var(--sub)}
 </style>
-<section class="band" style="background:var(--pale)">
+<section class="band" id="compare" style="background:var(--pale)">
   <div class="wrap">
     <h2 id="cmpT">Both algorithms, same numbers</h2>
     <p class="lead">The full trace for your current inputs. Yellow rows are the extra additions. Restoring can need one in every cycle. Non-restoring needs at most one, right at the end.</p>
@@ -181,7 +183,7 @@ tr.fix td{background:var(--fix)}td.neg{color:var(--neg)}
 .card ol{margin:0;padding-left:20px}.card li{margin-bottom:8px}.card li::marker{color:var(--cob);font-weight:600}
 foot{display:block}
 </style>
-<section class="band" style="background:var(--pale)">
+<section class="band" id="checklist" style="background:var(--pale)">
   <div class="wrap">
     <h2>Questions to ask yourself while computing</h2>
     <p class="lead">Most hand-calculation mistakes come from skipping one of these checks.</p>
@@ -342,7 +344,7 @@ traces();setAlgo(algo,false)}
 try{const s=JSON.parse(localStorage.getItem('div-in')||'null');if(Array.isArray(s)){$('dv').value=s[0];$('ds').value=s[1]}}catch(_){}
 $('dv').addEventListener('input',load);$('ds').addEventListener('input',load);
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setAlgo(b.dataset.a,true)));
-window.addEventListener('hashchange',()=>setAlgo(location.hash.slice(1),false));
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h==='restoring'||h==='non-restoring')setAlgo(h,false)});
 $('bNext').onclick=()=>{if(cur<frames.length-1)go(cur+1,true)};
 $('bPrev').onclick=()=>{stop();go(cur-1,false)};
 $('bReset').onclick=()=>{stop();go(0,false)};
