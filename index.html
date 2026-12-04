@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Binary division, animated</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* VOICE: clear, patient lab handout for a computer-architecture student.
+   IDEA: an engineering datasheet / register trainer board.
+   PICTURE: the live register board — bits physically slide, subtract and restore.
+   COLOUR and TYPE: cobalt title strip, white, ink, pale cobalt zones; Space Grotesk + Inter + JetBrains Mono.
+   LAYOUT: title strip with inputs, then the board with pseudo-code beside it, then trace tables, then the why and a checklist. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0e1220,#e7eaf6);--sub:light-dark(#4a5068,#a3aac4);--mute:light-dark(#6b7189,#7e86a3);--cob:light-dark(#1240e0,#6f8cff);--pale:light-dark(#eef2ff,#121933);--card:light-dark(#ffffff,#0f1426);--line:light-dark(#d5dcf2,#252e52);--neg:light-dark(#c1272d,#ff7b7b);--negbg:light-dark(#fde8e8,#3a1418);--newbg:light-dark(#dbe4ff,#1c2a66);--fix:light-dark(#fff3d1,#33290c);--fixl:light-dark(#e0b64a,#7a6220);--ok:light-dark(#127a3c,#6fdc97);--okbg:light-dark(#e2f6e9,#0f2c1b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;text-wrap:balance;margin:0}
+h2{font-size:clamp(26px,3.2vw,34px);margin-bottom:10px}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.lead{color:var(--sub);max-width:68ch;margin:0 0 22px}
+.btn{height:44px;min-width:44px;padding:0 14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:500 15px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{border-color:var(--cob)}.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cob);outline-offset:2px}
+.btn.pri{background:var(--cob);border-color:var(--cob);color:#fff}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--cob);color:#fff}
+:root[data-theme=dark] .top{background:#14246e}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .top{background:#14246e}}
+.top h1{font-size:clamp(32px,4.4vw,48px)}
+.top p{margin:10px 0 22px;max-width:62ch;color:#dfe6ff}
+.bar{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-end}
+.tabs{display:inline-flex;background:rgba(255,255,255,.14);border-radius:12px;padding:4px;gap:4px}
+.tab{height:44px;padding:0 18px;border:0;border-radius:9px;background:transparent;color:#fff;font:600 15px Inter,sans-serif;cursor:pointer}
+.tab[aria-selected=true]{background:#fff;color:#1240e0}
+.top label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#dfe6ff}
+.top input{width:92px;height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;font:500 16px "JetBrains Mono",monospace;padding:0 12px}
+#err{color:#ffd9d9;font-size:14px;min-height:0;margin-top:10px}
+</style>
+<header class="top band">
+  <div class="wrap">
+    <h1>Restoring vs non-restoring division</h1>
+    <p>Watch a 4-bit division happen one register move at a time. Pick an algorithm, set the numbers, then step through or press play.</p>
+    <div class="bar">
+      <div class="tabs" role="tablist" aria-label="Algorithm">
+        <button class="tab" role="tab" id="tab-r" data-a="restoring" aria-selected="true">Restoring</button>
+        <button class="tab" role="tab" id="tab-n" data-a="non-restoring" aria-selected="false">Non-restoring</button>
+      </div>
+      <label>Dividend (0–15)<input id="dv" type="number" min="0" max="15" value="11" inputmode="numeric"></label>
+      <label>Divisor (1–7)<input id="ds" type="number" min="1" max="7" value="3" inputmode="numeric"></label>
+    </div>
+    <div id="err" role="alert"></div>
+  </div>
+</header>
+
+<style>
+.board{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1000px){.board{grid-template-columns:minmax(0,1fr) 320px}}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(14px,2.4vw,26px)}
+.meta{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font-size:14px;color:var(--sub);margin-bottom:16px}
+.dots{display:flex;gap:6px}.dot{width:10px;height:10px;border-radius:50%;background:var(--line)}.dot.on{background:var(--cob)}
+.ops{margin-left:auto;font-variant-numeric:tabular-nums}
+.regs,.calc{--cw:48px;--lw:52px;--ow:28px;--gw:18px;display:grid;grid-template-columns:var(--lw) var(--ow) repeat(5,var(--cw)) var(--gw) repeat(4,var(--cw)) minmax(0,1fr);align-items:center;row-gap:10px}
+.calc{margin-top:16px;padding:14px 0;border-radius:12px;background:var(--pale);transition:opacity .3s,background .3s}
+.c{width:calc(var(--cw) - 6px);height:42px;margin:0 auto;border-radius:8px;display:flex;align-items:center;justify-content:center;font:500 18px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.c.e{border-style:dashed;border-color:var(--mute)}.c.ghost{border:1px dashed var(--line);background:transparent}
+.c.neg{color:var(--neg);background:var(--negbg);border-color:var(--neg)}
+.c.new,.c.mv{color:var(--cob);background:var(--newbg);border-color:var(--cob)}
+.c.rem{color:var(--ok);background:var(--okbg);border-color:var(--ok)}
+.c.ring{box-shadow:0 0 0 3px var(--cob)}
+.lb{font-size:14px;color:var(--sub);text-align:center;font-weight:500}
+.hl{font-size:12px;color:var(--mute);text-align:center;white-space:nowrap}
+.op{font:500 20px "JetBrains Mono",monospace;text-align:center}
+.dec{font-size:14px;color:var(--sub);padding-left:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#ln{height:2px;background:var(--ink);transform-origin:right;border-radius:1px}
+.cap{font-size:17px;line-height:1.6;min-height:84px;margin:18px 0 14px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctl select{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:500 15px Inter,sans-serif;padding:0 10px}
+.keys{font-size:13px;color:var(--mute);margin-left:auto}
+@media(max-width:600px){.regs,.calc{--cw:31px;--lw:36px;--ow:18px;--gw:8px}.c{height:34px;font-size:15px}.dec,.long,.keys{display:none}.op{font-size:17px}}
+.code{background:var(--pale);border-radius:16px;padding:20px 18px}
+.code h3{font-size:18px;margin-bottom:12px}
+.code ol{list-style:none;margin:0;padding:0;counter-reset:l}
+.code li{font:500 14px/1.5 "JetBrains Mono",monospace;padding:7px 10px;border-radius:8px;border-left:3px solid transparent;color:var(--sub);transition:background .25s}
+.code li.on{background:var(--card);color:var(--ink);border-left-color:var(--cob)}
+.code li.in{padding-left:28px}
+.legend{display:grid;gap:8px;margin-top:18px;font-size:13px;color:var(--sub)}
+.legend span{display:flex;align-items:center;gap:8px}
+.sw{width:18px;height:18px;border-radius:5px;border:1px solid;flex:none}
+</style>
+<section class="band" aria-label="Animated division">
+  <div class="wrap board">
+    <div class="stage">
+      <div class="meta"><span class="dots" id="dots"></span><span id="prog"></span><span class="ops" id="ops"></span></div>
+      <div class="scroll"><div class="regs" id="regs"></div><div class="calc" id="calc"></div></div>
+      <p class="cap" id="cap" aria-live="polite"></p>
+      <div class="ctl">
+        <button class="btn" id="bReset" aria-label="Reset">↺</button>
+        <button class="btn" id="bPrev" aria-label="Previous step">◀</button>
+        <button class="btn pri" id="bPlay">▶ Play</button>
+        <button class="btn" id="bNext" aria-label="Next step">▶</button>
+        <select id="spd" aria-label="Speed"><option value="0.5">0.5× speed</option><option value="1" selected>1× speed</option><option value="2">2× speed</option></select>
+        <span class="keys">Keys: ← → step · space plays</span>
+      </div>
+    </div>
+    <aside class="code">
+      <h3 id="codeT">Restoring algorithm</h3>
+      <ol id="code"></ol>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--newbg);border-color:var(--cob)"></i>Bit that just moved or was set</span>
+        <span><i class="sw" style="background:var(--negbg);border-color:var(--neg)"></i>Sign bit 1: A is negative</span>
+        <span><i class="sw" style="background:var(--fix);border-color:var(--fixl)"></i>Extra add that fixes A</span>
+        <span><i class="sw" style="background:var(--okbg);border-color:var(--ok)"></i>Final remainder</span>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<style>
+.cmp{display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.cmp{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.tw h3{font-size:20px;margin-bottom:4px}.tw p{margin:0 0 10px;color:var(--sub);font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:500;color:var(--mute);font-size:12px;border-bottom:1px solid var(--ink);padding:6px 8px}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.mono{white-space:nowrap}td small{color:var(--mute);font-family:Inter,sans-serif}
+tr.fix td{background:var(--fix)}td.neg{color:var(--neg)}
+.res{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:24px}
+.stat{background:var(--pale);border-radius:12px;padding:14px 16px}
+.stat b{display:block;font:600 clamp(22px,3vw,30px) "Space Grotesk",sans-serif;color:var(--ink)}
+.stat span{font-size:13px;color:var(--sub)}
+</style>
+<section class="band" style="background:var(--pale)">
+  <div class="wrap">
+    <h2 id="cmpT">Both algorithms, same numbers</h2>
+    <p class="lead">The full trace for your current inputs. Yellow rows are the extra additions. Restoring can need one in every cycle. Non-restoring needs at most one, right at the end.</p>
+    <div class="res" id="res"></div>
+    <div class="cmp">
+      <div class="tw"><h3>Restoring</h3><p>Subtract, and if A goes negative, add M straight back.</p><div class="scroll"><table><thead><tr><th>#</th><th>A</th><th>Q</th><th>Action</th></tr></thead><tbody id="tR"></tbody></table></div></div>
+      <div class="tw"><h3>Non-restoring</h3><p>Let A stay negative. Next cycle, add M instead of subtracting.</p><div class="scroll"><table><thead><tr><th>#</th><th>A</th><th>Q</th><th>Action</th></tr></thead><tbody id="tN"></tbody></table></div></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.why{display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.why{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center}}
+.eq{display:grid;gap:10px}
+.eqr{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:center;padding:14px 16px;border-radius:12px;border:1px solid var(--line)}
+.eqr b{font-weight:600;font-size:14px}.eqr .mono{font-size:16px}
+.eqr.hi{border-color:var(--cob);background:var(--pale)}
+@media(max-width:600px){.eqr{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band">
+  <div class="wrap why">
+    <div>
+      <h2>Why skipping the restore still works</h2>
+      <p class="lead" style="margin-bottom:12px">Say A just went negative after subtracting M. Restoring division undoes it right away, then shifts, then subtracts in the next cycle. Non-restoring division leaves A negative, shifts it, and adds M instead.</p>
+      <p class="lead">Shifting left doubles A, and both routes end at the same value, 2A + M. Non-restoring gets there with one operation instead of two. That's where the speed comes from, and why the only fix it needs is a single add at the very end if the remainder is left negative.</p>
+    </div>
+    <div class="eq">
+      <div class="eqr"><b>Restoring</b><span class="mono">restore → shift → subtract<br>2(A + M) − M</span></div>
+      <div class="eqr"><b>Non-restoring</b><span class="mono">shift → add<br>2A + M</span></div>
+      <div class="eqr hi"><b>Same result</b><span class="mono">2A + 2M − M = 2A + M</span></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.chk{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.card{border:1px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--card)}
+.card h3{font-size:18px;margin-bottom:10px}
+.card ol{margin:0;padding-left:20px}.card li{margin-bottom:8px}.card li::marker{color:var(--cob);font-weight:600}
+foot{display:block}
+</style>
+<section class="band" style="background:var(--pale)">
+  <div class="wrap">
+    <h2>Questions to ask yourself while computing</h2>
+    <p class="lead">Most hand-calculation mistakes come from skipping one of these checks.</p>
+    <div class="chk">
+      <div class="card"><h3>Before you start</h3><ol>
+        <li>How many bits is the dividend? That's the number of cycles.</li>
+        <li>Does A have one extra bit for the sign?</li>
+        <li>Are A = 0, Q = dividend and M = divisor set?</li>
+        <li>Have I written −M in two's complement, so subtracting is just adding?</li></ol></div>
+      <div class="card"><h3>Each cycle: restoring</h3><ol>
+        <li>Did I shift A and Q together, so Q's top bit lands in A?</li>
+        <li>What's A − M?</li>
+        <li>Is the sign bit 1? Then Q₀ = 0 and add M back.</li>
+        <li>Is it 0? Then Q₀ = 1 and keep A.</li>
+        <li>After a restore, is A exactly what it was before?</li></ol></div>
+      <div class="card"><h3>Each cycle: non-restoring</h3><ol>
+        <li>What was A's sign before the shift? Check this first.</li>
+        <li>Shift A and Q together.</li>
+        <li>Was A ≥ 0? Subtract M. Was it negative? Add M.</li>
+        <li>New sign: ≥ 0 gives Q₀ = 1, negative gives Q₀ = 0.</li>
+        <li>After the last cycle, is A negative? Add M once.</li></ol></div>
+      <div class="card"><h3>At the end</h3><ol>
+        <li>Does dividend = divisor × Q + A?</li>
+        <li>Is the remainder at least 0 and smaller than the divisor?</li>
+        <li>Restoring: did A ever stay negative into a shift? Then a restore was missed.</li></ol></div>
+    </div>
+  </div>
+</section>
+
+<footer class="band" style="padding-top:22px;padding-bottom:28px;font-size:13px;color:var(--mute)">
+  <div class="wrap">4-bit unsigned operands, 5-bit accumulator A. The divisor is limited to 1–7 so A's sign bit always tells the truth in 5 bits.</div>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const bits=(v,w)=>{const m=1<<w;return(((v%m)+m)%m).toString(2).padStart(w,'0')};
+const cellsHTML=(p,n)=>Array.from({length:n},(_,i)=>`<div class="c" id="${p}${i}"></div>`).join('');
+const sp='<span></span>',qs='<span style="grid-column:9/13"></span>';
+$('regs').innerHTML=`${sp}${sp}<span class="hl" style="grid-column:3/8">A<span class="long"> · becomes remainder</span></span>${sp}<span class="hl" style="grid-column:9/13">Q<span class="long"> · becomes quotient</span></span>${sp}
+<span class="lb">A·Q</span>${sp}${cellsHTML('a',5)}${sp}${cellsHTML('q',4)}<span class="dec" id="adec"></span>
+<span class="lb">M</span>${sp}${cellsHTML('m',5)}${sp}${qs}<span class="dec" id="mdec"></span>`;
+const crow=k=>`<span class="lb" id="l${k}"></span><span class="op" id="o${k}"></span>${cellsHTML('x'+k+'_',5)}${sp}${qs}<span class="dec" id="d${k}"></span>`;
+$('calc').innerHTML=crow(1)+crow(2)+`${sp}<div id="ln" style="grid-column:2/8"></div><span style="grid-column:8/14"></span>`+crow(3);
+const grab=(p,n)=>Array.from({length:n},(_,i)=>$(p+i));
+const A=grab('a',5),Q=grab('q',4),Mc=grab('m',5),X=grab('x1_',5),Y=grab('x2_',5),Z=grab('x3_',5);
+
+const CODE={
+ 'restoring':{t:'Restoring algorithm',l:[['A ← 0, Q ← dividend, M ← divisor',0],['repeat 4 times:',0],['shift A,Q left',1],['A ← A − M',1],['if A < 0: Q₀ ← 0, A ← A + M',1],['else: Q₀ ← 1',1],['Q = quotient, A = remainder',0]]},
+ 'non-restoring':{t:'Non-restoring algorithm',l:[['A ← 0, Q ← dividend, M ← divisor',0],['repeat 4 times:',0],['if A ≥ 0: shift A,Q; A ← A − M',1],['else: shift A,Q; A ← A + M',1],['Q₀ ← 1 if A ≥ 0, else 0',1],['if A < 0: A ← A + M',0],['Q = quotient, A = remainder',0]]}};
+
+let D=11,M=3,algo='restoring',frames=[],cur=0,tok=0,playing=false,timer=null,speed=1;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const T=()=>600/speed;
+
+function buildR(){const f=[];let a=0,q=D;
+f.push({cy:0,ln:0,regs:{A:0,Q:bits(q,4)},cap:`Start: A = 0, Q holds the dividend ${D}, M holds the divisor ${M}. Each of the 4 cycles produces one quotient bit.`});
+for(let i=1;i<=4;i++){const pre={A:a,Q:bits(q,4)},top=(q>>3)&1;a=a*2+top;q=(q<<1)&15;const qq=bits(q,4).slice(0,3)+'_',post={A:a,Q:qq};
+f.push({cy:i,ln:2,pre,regs:post,anim:'shift',cap:`Cycle ${i}: shift A and Q left together. Q's top bit (${top}) slides into A, and Q₀ is left empty. A is now ${a}.`});
+const r=a-M,sub={l1:'A',v1:a,op:'−',l2:'M',v2:M,v3:r};
+f.push({cy:i,ln:3,regs:post,calc:sub,anim:'calc',cap:`Try subtracting the divisor: ${a} − ${M} = ${r}.`});
+a=r;const w={A:a,Q:qq};
+f.push({cy:i,ln:3,regs:w,calc:sub,dim:1,anim:'write',cap:r<0?`The result goes into A. Its sign bit is 1, so A is negative: M didn't fit into ${a+M}.`:`The result goes into A. Its sign bit is 0, so A ≥ 0: M fit.`});
+if(r<0){const s=a+M,add={l1:'A',v1:a,op:'+',l2:'M',v2:M,v3:s};
+f.push({cy:i,ln:4,regs:w,calc:add,fix:1,anim:'calc',cap:`Restore: add M back to undo the subtraction. ${a} + ${M} = ${s}.`});
+a=s;f.push({cy:i,ln:4,regs:{A:a,Q:bits(q,4),q0:1},calc:add,fix:1,dim:1,anim:'writeq',cap:`A is back to ${a}, and the quotient bit Q₀ = 0.`})}
+else{q|=1;f.push({cy:i,ln:5,regs:{A:a,Q:bits(q,4),q0:1},calc:sub,dim:1,anim:'q0',cap:`M fit, so keep the new A and set the quotient bit Q₀ = 1.`})}}
+f.push({cy:6,ln:6,regs:{A:a,Q:bits(q,4),fin:1},cap:`Done. Q = ${q} is the quotient and A = ${a} is the remainder: ${D} = ${M} × ${q} + ${a}.`});return f}
+
+function buildN(){const f=[];let a=0,q=D;
+f.push({cy:0,ln:0,regs:{A:0,Q:bits(q,4)},cap:`Start: A = 0, Q holds the dividend ${D}, M holds the divisor ${M}. Each cycle does exactly one add or subtract.`});
+for(let i=1;i<=4;i++){const neg=a<0,ln=neg?3:2;
+f.push({cy:i,ln,regs:{A:a,Q:bits(q,4)},focus:1,anim:'sign',cap:`Cycle ${i}: check A's sign bit first. A = ${a} is ${neg?'negative, so this cycle will add M.':'≥ 0, so this cycle will subtract M.'}`});
+const pre={A:a,Q:bits(q,4)},top=(q>>3)&1;a=a*2+top;q=(q<<1)&15;const qq=bits(q,4).slice(0,3)+'_',post={A:a,Q:qq};
+f.push({cy:i,ln,pre,regs:post,anim:'shift',cap:`Shift A and Q left together. Q's top bit (${top}) slides into A, and Q₀ is left empty. A is now ${a}.`});
+const r=neg?a+M:a-M,c={l1:'A',v1:a,op:neg?'+':'−',l2:'M',v2:M,v3:r};
+f.push({cy:i,ln,regs:post,calc:c,anim:'calc',cap:`${neg?'Add':'Subtract'} the divisor: ${a} ${neg?'+':'−'} ${M} = ${r}.`});
+a=r;if(a>=0)q|=1;
+f.push({cy:i,ln:4,regs:{A:a,Q:bits(q,4),q0:1},calc:c,dim:1,anim:'writeq',cap:a>=0?`The result goes into A. A ≥ 0, so Q₀ = 1.`:`The result goes into A. A < 0, so Q₀ = 0. No restore: A stays negative, and the next cycle will add M instead of subtracting.`})}
+if(a<0){const s=a+M,c={l1:'A',v1:a,op:'+',l2:'M',v2:M,v3:s};
+f.push({cy:5,ln:5,regs:{A:a,Q:bits(q,4)},calc:c,fix:1,anim:'calc',cap:`After the last cycle A = ${a} is negative, so add M once to get the true remainder: ${a} + ${M} = ${s}.`});
+a=s;f.push({cy:5,ln:5,regs:{A:a,Q:bits(q,4)},calc:c,fix:1,dim:1,anim:'write',cap:`A = ${a} is now the correct remainder. This was the only fix-up add in the whole run.`})}
+else f.push({cy:5,ln:5,regs:{A:a,Q:bits(q,4)},focus:1,anim:'sign',cap:`After the last cycle A = ${a} is not negative, so no final fix is needed.`});
+f.push({cy:6,ln:6,regs:{A:a,Q:bits(q,4),fin:1},cap:`Done. Q = ${q} is the quotient and A = ${a} is the remainder: ${D} = ${M} × ${q} + ${a}.`});return f}
+
+function setC(el,ch,cls){el.textContent=ch;el.className='c '+(cls||'')}
+function fillRow(row,v,neg){const b=bits(v,5);row.forEach((e,i)=>setC(e,b[i],i===0&&neg?'neg':''))}
+function render(r,f){const ab=bits(r.A,5);
+A.forEach((e,i)=>setC(e,ab[i],r.fin?'rem':((i===0&&r.A<0?'neg ':'')+(i===0&&f.focus?'ring':''))));
+r.Q.split('').forEach((ch,i)=>ch==='_'?setC(Q[i],'','e'):setC(Q[i],ch,r.fin||(i===3&&r.q0)?'new':''));
+fillRow(Mc,M);
+$('adec').innerHTML=`A = <span style="color:${r.A<0?'var(--neg)':'inherit'}">${r.A}</span>`;$('mdec').textContent=`M = ${M}`;
+const c=f.calc,cal=$('calc');cal.style.background=f.fix?'var(--fix)':'var(--pale)';cal.style.opacity=f.dim?0.55:1;
+if(c){$('l1').textContent=c.l1;$('l2').textContent=c.l2;$('l3').textContent='A';$('o2').textContent=c.op;$('o1').textContent='';$('o3').textContent='';
+fillRow(X,c.v1,c.v1<0);fillRow(Y,c.v2);fillRow(Z,c.v3,c.v3<0);$('d1').textContent=c.v1;$('d2').textContent=c.v2;
+$('d3').innerHTML=`<span style="color:${c.v3<0?'var(--neg)':'inherit'}">= ${c.v3}${c.v3<0?' (negative)':''}</span>`;$('ln').style.opacity=1}
+else{['l1','l2','l3','o1','o2','o3','d2','d3'].forEach(k=>$(k).textContent='');$('d1').textContent='Scratch area';[...X,...Y,...Z].forEach(e=>setC(e,'','ghost'));$('ln').style.opacity=.15}}
+
+function fly(els,from,delay,dur){els.forEach((e,i)=>{const a=from[i].getBoundingClientRect(),b=e.getBoundingClientRect();
+e.animate([{transform:`translate(${a.left-b.left}px,${a.top-b.top}px)`,opacity:.5},{transform:'none',opacity:1}],{duration:dur||T(),delay:delay||0,easing:'cubic-bezier(.3,.7,.3,1)',fill:'backwards'})})}
+function drop(el,delay){el.animate([{transform:'translateY(-34px) scale(.5)',opacity:0},{transform:'none',opacity:1}],{duration:T(),delay:delay||0,easing:'cubic-bezier(.3,1.4,.5,1)',fill:'backwards'})}
+const LEN={shift:1.6,calc:3.4,write:1,writeq:2,q0:1,sign:1.2};
+const cancelAll=()=>document.getAnimations().forEach(a=>a.cancel());
+
+function go(i,anim){cur=Math.max(0,Math.min(frames.length-1,i));tok++;const my=tok;clearTimeout(timer);cancelAll();
+const f=frames[cur];ui(f);
+if(!anim||reduce||!f.anim){render(f.regs,f);sched(0);return}
+const t=T();
+if(f.anim==='shift'){render(f.pre,{});Q[0].classList.add('mv');const cs=[...A,...Q],xs=cs.map(c=>c.getBoundingClientRect().left);
+cs.forEach((c,k)=>c.animate([{transform:'none',opacity:1},{transform:`translateX(${k?xs[k-1]-xs[k]:-(xs[1]-xs[0])}px)`,opacity:k?1:0}],{duration:t*1.2,easing:'ease-in-out',fill:'forwards'}));
+setTimeout(()=>{if(my!==tok)return;cancelAll();render(f.regs,f);A[4].classList.add('mv');Q[3].animate([{opacity:0},{opacity:1}],{duration:t*.4})},t*1.2+30)}
+else if(f.anim==='calc'){render(f.regs,f);fly(X,A,0);fly(Y,Mc,t*.4);
+$('o2').animate([{opacity:0,transform:'scale(.3)'},{opacity:1,transform:'none'}],{duration:t*.4,delay:t*.9,fill:'backwards'});
+$('ln').animate([{transform:'scaleX(0)'},{transform:'none'}],{duration:t*.4,delay:t*1.2,fill:'backwards'});
+Z.forEach((e,k)=>e.animate([{opacity:0,transform:'translateY(-10px)'},{opacity:1,transform:'none'}],{duration:t*.45,delay:t*1.6+(4-k)*t*.25,fill:'backwards'}));
+$('d3').animate([{opacity:0},{opacity:1}],{duration:t*.4,delay:t*2.9,fill:'backwards'})}
+else if(f.anim==='write'){render(f.regs,f);fly(A,Z,0)}
+else if(f.anim==='writeq'){render(f.regs,f);fly(A,Z,0);drop(Q[3],t)}
+else if(f.anim==='q0'){render(f.regs,f);drop(Q[3],0)}
+else if(f.anim==='sign'){render(f.regs,f);A[0].animate([{transform:'scale(1)'},{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:t*1.1})}
+sched(LEN[f.anim]*t)}
+function sched(len){if(!playing)return;timer=setTimeout(()=>{if(cur<frames.length-1)go(cur+1,true);else{playing=false;pbtn()}},len+1700/speed)}
+function ui(f){$('cap').textContent=f.cap;
+$('prog').textContent=(f.cy===0?'Setup':f.cy===5?'Final check':f.cy===6?'Done':`Cycle ${f.cy} of 4`)+` · step ${cur+1} of ${frames.length}`;
+$('dots').innerHTML=[1,2,3,4].map(k=>`<span class="dot${f.cy>=k?' on':''}"></span>`).join('');
+let n=0;for(let k=1;k<=cur;k++)if(frames[k].anim==='calc')n++;$('ops').textContent=`Add/sub operations so far: ${n}`;
+[...$('code').children].forEach((li,k)=>li.classList.toggle('on',k===f.ln))}
+function pbtn(){$('bPlay').textContent=playing?'❚❚ Pause':'▶ Play'}
+function stop(){playing=false;pbtn();clearTimeout(timer)}
+
+function setAlgo(a,push){algo=a==='non-restoring'?'non-restoring':'restoring';stop();
+$('tab-r').setAttribute('aria-selected',algo==='restoring');$('tab-n').setAttribute('aria-selected',algo!=='restoring');
+const C=CODE[algo];$('codeT').textContent=C.t;$('code').innerHTML=C.l.map(([s,ind])=>`<li class="${ind?'in':''}">${s}</li>`).join('');
+if(push&&location.hash!=='#'+algo)history.replaceState(null,'','#'+algo);
+frames=algo==='restoring'?buildR():buildN();go(0,false)}
+
+function traceR(){const r=[];let a=0,q=D,ops=0;r.push([0,a,bits(q,4),'Start','']);
+for(let i=1;i<=4;i++){a=a*2+((q>>3)&1);q=(q<<1)&15;r.push([i,a,bits(q,4).slice(0,3)+'_','Shift A,Q left','']);
+a-=M;ops++;r.push([i,a,bits(q,4).slice(0,3)+'_','A ← A − M','']);
+if(a<0){a+=M;ops++;r.push([i,a,bits(q,4),'Negative: Q₀ = 0, restore A ← A + M','fix'])}else{q|=1;r.push([i,a,bits(q,4),'A ≥ 0: Q₀ = 1',''])}}
+return{r,ops,a,q}}
+function traceN(){const r=[];let a=0,q=D,ops=0;r.push([0,a,bits(q,4),'Start','']);
+for(let i=1;i<=4;i++){const neg=a<0;a=a*2+((q>>3)&1);q=(q<<1)&15;r.push([i,a,bits(q,4).slice(0,3)+'_','Shift A,Q left','']);
+a=neg?a+M:a-M;ops++;if(a>=0)q|=1;r.push([i,a,bits(q,4),(neg?'A was < 0: A ← A + M':'A was ≥ 0: A ← A − M')+(a>=0?', Q₀ = 1':', Q₀ = 0'),''])}
+if(a<0){a+=M;ops++;r.push(['✓',a,bits(q,4),'A < 0 at end: A ← A + M','fix'])}else r.push(['✓',a,bits(q,4),'A ≥ 0 at end: no fix','']);
+return{r,ops,a,q}}
+const trow=([c,a,q,act,cls])=>`<tr class="${cls}"><td>${c}</td><td class="mono${a<0?' neg':''}">${bits(a,5)} <small>(${a})</small></td><td class="mono">${q}</td><td>${act}</td></tr>`;
+function traces(){const R=traceR(),N=traceN();$('tR').innerHTML=R.r.map(trow).join('');$('tN').innerHTML=N.r.map(trow).join('');
+$('cmpT').textContent=`Both algorithms on ${D} ÷ ${M}`;
+$('res').innerHTML=`<div class="stat"><span>Result</span><b>Q = ${R.q}, R = ${R.a}</b></div><div class="stat"><span>Restoring add/sub ops</span><b>${R.ops}</b></div><div class="stat"><span>Non-restoring add/sub ops</span><b>${N.ops}</b></div>`}
+
+function load(){const dvs=$('dv').value,dss=$('ds').value,dv=+dvs,ds=+dss,e=$('err');
+if(dvs===''||!Number.isInteger(dv)||dv<0||dv>15){e.textContent='Dividend must be a whole number from 0 to 15.';return}
+if(dss===''||!Number.isInteger(ds)||ds<1||ds>7){e.textContent='Divisor must be a whole number from 1 to 7, so A fits in 5 bits.';return}
+e.textContent='';D=dv;M=ds;try{localStorage.setItem('div-in',JSON.stringify([D,M]))}catch(_){}
+traces();setAlgo(algo,false)}
+
+try{const s=JSON.parse(localStorage.getItem('div-in')||'null');if(Array.isArray(s)){$('dv').value=s[0];$('ds').value=s[1]}}catch(_){}
+$('dv').addEventListener('input',load);$('ds').addEventListener('input',load);
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setAlgo(b.dataset.a,true)));
+window.addEventListener('hashchange',()=>setAlgo(location.hash.slice(1),false));
+$('bNext').onclick=()=>{if(cur<frames.length-1)go(cur+1,true)};
+$('bPrev').onclick=()=>{stop();go(cur-1,false)};
+$('bReset').onclick=()=>{stop();go(0,false)};
+$('bPlay').onclick=()=>{if(playing){stop();return}playing=true;pbtn();if(cur>=frames.length-1)go(0,false);else go(cur+1,true)};
+$('spd').onchange=e=>{speed=+e.target.value};
+document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName))return;
+if(e.key==='ArrowRight'){e.preventDefault();$('bNext').click()}else if(e.key==='ArrowLeft'){e.preventDefault();$('bPrev').click()}else if(e.key===' '){e.preventDefault();$('bPlay').click()}});
+algo=location.hash==='#non-restoring'?'non-restoring':'restoring';
+load();
+}
+</script>
+</body>
+</html>
