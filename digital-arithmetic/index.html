@@ -86,40 +86,19 @@ nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-
 <main>
 <!-- TOPIC GROUP: copy from here to "END TOPIC GROUP" to add a new group, like Multiplication. -->
 <section class="band wrap group">
-  <h2>Division <span class="n">4 pages</span></h2>
+  <h2>Division <span class="n">1 page</span></h2>
   <p class="lead">Binary long division, the way hardware does it: shift, try a subtraction, and decide what the next quotient bit is.</p>
   <div class="cards">
 
     <!-- TOPIC CARD: copy from here to "END TOPIC CARD" to add a topic.
          href: the topic's folder (like "booth/"). --tape changes the tape colour. -->
-    <a class="icard" href="division/#restoring" style="--tape:#ffd166">
+    <a class="icard" href="division/" style="--tape:#ffd166">
       <span class="tag">Animated</span>
-      <h3>Restoring division</h3>
-      <p>Subtract the divisor each cycle, and add it straight back whenever the result goes negative.</p>
+      <h3>Restoring vs non-restoring division</h3>
+      <p>Watch both algorithms step by step, compare them side by side, and get a checklist for doing them by hand.</p>
       <span class="go">Open →</span>
     </a>
     <!-- END TOPIC CARD -->
-
-    <a class="icard" href="division/#non-restoring" style="--tape:#9fd3b1">
-      <span class="tag">Animated</span>
-      <h3>Non-restoring division</h3>
-      <p>Skip the undo: let A stay negative and add instead of subtract on the next cycle.</p>
-      <span class="go">Open →</span>
-    </a>
-
-    <a class="icard" href="division/#compare" style="--tape:#f9a8a3">
-      <span class="tag">Comparison</span>
-      <h3>Restoring vs non-restoring</h3>
-      <p>Full step tables for both on the same numbers, plus why skipping the restore still works.</p>
-      <span class="go">Open →</span>
-    </a>
-
-    <a class="icard" href="division/#checklist" style="--tape:#b9c8f5">
-      <span class="tag">Checklist</span>
-      <h3>Questions to ask while computing</h3>
-      <p>The checks that catch most mistakes when you do these divisions by hand.</p>
-      <span class="go">Open →</span>
-    </a>
 
   </div>
 </section>
