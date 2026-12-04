@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Study corner</title>
-<meta name="description" content="A cosy little study corner: notes, animated explainers and a focus timer.">
+<title>I should be studying</title>
+<meta name="description" content="I should be studying. So should you. Animated explainers, a focus timer and gentle nudges.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600&family=Nunito:wght@400;600;700&family=Caveat:wght@600&display=swap">
 <style>
-/* VOICE: warm, encouraging, tidy — a friend's well-kept study desk.
+/* VOICE: warm, self-aware, funny — a friend who is procrastinating but means well.
    IDEA: a dot-grid notebook page with an illustrated desk, index cards and sticky notes.
    PICTURE: desk scene under a lamp — open notebook, steaming mug, plant, sticky notes.
    COLOUR and TYPE: ink blue, butter-yellow lamp light, coral accent, sage plant; Sora + Nunito + Caveat notes.
@@ -36,10 +36,11 @@ nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-
 .nl{display:flex;gap:4px;flex-wrap:wrap}
 .nl a{color:var(--sub);text-decoration:none;font-weight:700;padding:10px 14px;border-radius:999px}
 .nl a:hover{background:var(--card);color:var(--ink)}
+@media(max-width:600px){.nl a{padding:8px 9px;font-size:15px}}
 </style>
 <nav class="band wrap" aria-label="Main">
-  <a class="logo" href="./"><i aria-hidden="true">✎</i>study corner</a>
-  <div class="nl"><a href="#pages">Subjects</a><a href="#focus">Focus timer</a><a href="#tips">Study tips</a></div>
+  <a class="logo" href="./"><i aria-hidden="true">✎</i>i should be studying</a>
+  <div class="nl"><a href="#pages">Subjects</a><a href="#focus">Focus timer</a><a href="#tips">Gentle nudge</a></div>
 </nav>
 
 <style>
@@ -51,6 +52,8 @@ nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-
 .hero h1 span{position:relative;white-space:nowrap}
 .hero h1 span::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.06em;height:.32em;background:var(--butter);opacity:.7;z-index:-1;border-radius:4px;transform:rotate(-1deg)}
 .hero p{font-size:19px;color:var(--sub);max-width:46ch;margin:18px 0 26px}
+.hero .aside{font-size:clamp(26px,3vw,32px);color:var(--coral);margin:6px 0 0;transform:rotate(-2deg);transform-origin:left}
+.hero .spent{font-size:15px;color:var(--mute);margin:18px 0 0}.hero .spent b{color:var(--coral);font-variant-numeric:tabular-nums}
 .cta{display:flex;gap:12px;flex-wrap:wrap}
 .scene{width:100%;height:auto;display:block}
 @media (prefers-reduced-motion:no-preference){
@@ -62,18 +65,25 @@ nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-
 <header class="band wrap hero">
   <div>
     <div class="chip"><b aria-hidden="true"></b><span id="greet">Hello there</span></div>
-    <h1>Welcome to my <span>study corner</span></h1>
-    <p>Notes, animated explainers and little tools that make tricky topics click. Grab a drink, pick a page, and let's learn something.</p>
-    <div class="cta"><a class="btn fill" href="#pages">Browse subjects</a><a class="btn" href="#focus">Start a focus session</a></div>
+    <h1>I should be <span>studying</span></h1>
+    <p class="aside hand">(and honestly, so should you)</p>
+    <p>Good news: everything here counts. Animated explainers that make tricky topics click, a focus timer, and absolutely zero doomscrolling.</p>
+    <div class="cta"><a class="btn fill" href="#pages">Fine, show me the topics</a><a class="btn" href="#focus">Start a focus session</a></div>
+    <p class="spent" aria-live="off">Time spent here not studying: <b id="spent">0:00</b></p>
   </div>
   <svg class="scene" viewBox="0 0 560 420" role="img" aria-labelledby="sceneT">
-    <title id="sceneT">A cosy desk under a lamp with an open notebook, a steaming mug, a plant and sticky notes</title>
+    <title id="sceneT">A late-night desk under a lamp: open notebook, steaming mug, plant, sticky notes and a clock showing almost midnight</title>
     <defs><clipPath id="room"><rect x="20" y="20" width="520" height="372" rx="28"/></clipPath></defs>
     <g clip-path="url(#room)">
     <rect x="20" y="20" width="520" height="300" fill="var(--wall)"/>
     <ellipse class="glow" cx="330" cy="250" rx="190" ry="110" fill="#ffd166" opacity=".45"/>
-    <g transform="rotate(-5 95 95)"><rect x="55" y="55" width="86" height="80" rx="6" fill="#ffd166"/><text x="98" y="92" text-anchor="middle" class="hand" font-size="20" fill="#1f3358">you've</text><text x="98" y="116" text-anchor="middle" class="hand" font-size="20" fill="#1f3358">got this</text></g>
-    <g transform="rotate(4 205 90)"><rect x="168" y="58" width="74" height="70" rx="6" fill="#f9a8a3"/><text x="205" y="99" text-anchor="middle" class="hand" font-size="22" fill="#5a1c1a">Q ÷ M</text></g>
+    <g transform="rotate(-5 95 95)"><rect x="55" y="55" width="86" height="80" rx="6" fill="#ffd166"/><text x="98" y="92" text-anchor="middle" class="hand" font-size="20" fill="#1f3358">5 more</text><text x="98" y="116" text-anchor="middle" class="hand" font-size="20" fill="#1f3358">minutes</text></g>
+    <g transform="rotate(4 205 90)"><rect x="168" y="58" width="74" height="70" rx="6" fill="#f9a8a3"/><text x="205" y="90" text-anchor="middle" class="hand" font-size="19" fill="#5a1c1a">due</text><text x="205" y="112" text-anchor="middle" class="hand" font-size="19" fill="#5a1c1a">tmrw!!</text></g>
+    <circle cx="318" cy="84" r="30" fill="var(--card)" stroke="var(--ink)" stroke-width="4"/>
+    <g stroke="var(--ink)" stroke-width="3" stroke-linecap="round"><line x1="318" y1="60" x2="318" y2="64"/><line x1="342" y1="84" x2="338" y2="84"/><line x1="318" y1="108" x2="318" y2="104"/><line x1="294" y1="84" x2="298" y2="84"/></g>
+    <line x1="318" y1="84" x2="314" y2="68" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>
+    <line x1="318" y1="84" x2="302" y2="76" stroke="var(--coral)" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="318" cy="84" r="3" fill="var(--ink)"/>
     <rect x="20" y="310" width="520" height="22" rx="6" fill="var(--blue)"/>
     <rect x="20" y="332" width="520" height="60" rx="0" fill="var(--blue)" opacity=".55"/>
     <polygon points="404,118 470,118 520,312 330,312" fill="#ffd166" opacity=".28"/>
@@ -122,7 +132,7 @@ nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-
 <main>
 <section class="band wrap sec" id="pages">
   <h2>Subjects</h2>
-  <p class="lead">Pick a subject to see its topics. Each topic is an interactive explainer that walks through the idea step by step.</p>
+  <p class="lead">The good kind of procrastination: things that are technically studying. Pick a subject to see its topics.</p>
   <div class="cards">
 
     <!-- PAGE CARD: copy from here to "END PAGE CARD" to add a subject or page.
@@ -136,7 +146,7 @@ nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-
     </a>
     <!-- END PAGE CARD -->
 
-    <div class="next"><span class="hand">more coming soon</span><span>New pages land here as I study.</span></div>
+    <div class="next"><span class="hand">more coming soon</span><span>(right after I stop procrastinating)</span></div>
   </div>
 </section>
 
@@ -166,7 +176,7 @@ nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-
 </style>
 <section class="band wrap duo">
   <div class="pane sec" id="focus">
-    <h2>Focus timer</h2>
+    <h2>Okay, focus time</h2>
     <div class="modes" role="group" aria-label="Timer mode">
       <button data-m="25" aria-pressed="true">Focus 25</button><button data-m="5" aria-pressed="false">Short break 5</button><button data-m="15" aria-pressed="false">Long break 15</button>
     </div>
@@ -185,7 +195,7 @@ nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-
   </div>
 
   <div class="note" id="tips">
-    <h2>Study tip</h2>
+    <h2>Gentle nudge</h2>
     <p class="tip" id="tip">Explain it out loud as if you're teaching a friend. The bits you stumble on are the bits to review.</p>
     <button class="btn" id="tipNext">Another tip</button><span class="tc" id="tipN"></span>
   </div>
@@ -193,20 +203,21 @@ nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-
 </main>
 
 <footer class="band wrap" style="padding-top:12px;padding-bottom:36px;text-align:center;color:var(--mute);font-size:15px">
-  <span class="hand" style="font-size:24px;color:var(--sub)">keep going, you're doing great</span>
+  <span class="hand" style="font-size:26px;color:var(--sub)">now close this tab and go study. we believe in you ♥</span>
 </footer>
 
 <script>
 {
 const $=id=>document.getElementById(id);
 const now=new Date(),h=now.getHours();
-const g=h<5?'Up late? Be kind to yourself':h<12?'Good morning':h<18?'Good afternoon':'Good evening';
+const g=h<5?'It\'s very late. Go to bed after this':h<12?'Good morning, future genius':h<18?'Good afternoon, still time to start':'Good evening, deadline o\'clock';
 $('greet').textContent=g+' · '+now.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
 
 const TIPS=["Explain it out loud as if you're teaching a friend. The bits you stumble on are the bits to review.","Test yourself before you reread. Trying to recall something makes it stick far better.","Work in short focused blocks, then stand up and move for a few minutes.","Space it out: review today, again in three days, then next week.","Write down where you got stuck, not just the answer. That's your revision list.","Put your phone in another room. Out of sight really does help.","Start with the smallest possible step. Opening the notes counts.","Mix up practice problems instead of doing ten of the same kind in a row.","Sleep is when memories settle. A rested brain beats an all-nighter."];
 let ti=0;const showTip=()=>{$('tip').textContent=TIPS[ti];$('tipN').textContent=(ti+1)+' of '+TIPS.length};
 $('tipNext').addEventListener('click',()=>{ti=(ti+1)%TIPS.length;showTip()});
 ti=now.getDate()%TIPS.length;showTip();
+const t0=Date.now();const sp=()=>{const s=Math.floor((Date.now()-t0)/1000);$('spent').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};setInterval(sp,1000);
 
 const C=326.7,base=document.title,today=now.toDateString();
 let mins=25,left=25*60,endAt=0,iv=null,count=0;
@@ -218,7 +229,7 @@ $('count').textContent=count;$('cups').textContent='●'.repeat(Math.min(count,1
 document.title=iv?fmt(left)+' · '+base:base}
 function tick(){left=Math.max(0,Math.round((endAt-Date.now())/1000));
 if(left===0){clearInterval(iv);iv=null;$('tGo').textContent='Start';
-if(mins===25){count++;save();$('tMsg').textContent='Session done. Time for a break!'}else $('tMsg').textContent='Break over. Ready for another round?';
+if(mins===25){count++;save();$('tMsg').textContent='Session done! You\'ve earned a snack.'}else $('tMsg').textContent='Break\'s over. Back to it, champ.';
 left=mins*60}draw()}
 $('tGo').addEventListener('click',()=>{if(iv){clearInterval(iv);iv=null;$('tGo').textContent='Resume';draw();return}
 $('tMsg').textContent='';endAt=Date.now()+left*1000;iv=setInterval(tick,250);$('tGo').textContent='Pause';draw()});
