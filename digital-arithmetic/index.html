@@ -86,7 +86,7 @@ nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-
 <main>
 <!-- TOPIC GROUP: copy from here to "END TOPIC GROUP" to add a new group, like Multiplication. -->
 <section class="band wrap group">
-  <h2>Division <span class="n">1 page</span></h2>
+  <h2>Division <span class="n">4 pages</span></h2>
   <p class="lead">Binary long division, the way hardware does it: shift, try a subtraction, and decide what the next quotient bit is.</p>
   <div class="cards">
 
@@ -100,9 +100,43 @@ nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-
     </a>
     <!-- END TOPIC CARD -->
 
+    <a class="icard" href="digit-recurrence/" style="--tape:#9fd3b1">
+      <span class="tag">Animated</span>
+      <h3>Digit-recurrence (SRT) division</h3>
+      <p>Quotient digits from −1, 0 and 1: watch the residual hop between zones on a number line, then convert the answer.</p>
+      <span class="go">Open →</span>
+    </a>
+
+    <a class="icard" href="srt-architecture/" style="--tape:#f9a8a3">
+      <span class="tag">Interactive</span>
+      <h3>SRT divider architecture</h3>
+      <p>Clock the actual circuit cycle by cycle and click any block to look inside it.</p>
+      <span class="go">Open →</span>
+    </a>
+
+    <a class="icard" href="ibm-method/" style="--tape:#b9c8f5">
+      <span class="tag">Animated</span>
+      <h3>IBM method (Goldschmidt)</h3>
+      <p>Division by repeated multiplication: watch D race to 1 while the correct bits double every step.</p>
+      <span class="go">Open →</span>
+    </a>
+
   </div>
 </section>
 <!-- END TOPIC GROUP -->
+
+<section class="band wrap group" style="padding-top:0">
+  <h2>Addition and overflow <span class="n">1 page</span></h2>
+  <p class="lead">Adding is easy. Knowing when the answer doesn't fit in the bits is the tricky part.</p>
+  <div class="cards">
+    <a class="icard" href="overflow/" style="--tape:#ffd166">
+      <span class="tag">Interactive</span>
+      <h3>Overflow: signed vs unsigned</h3>
+      <p>Flip bits, watch the number wheel wrap around, see the carries and C, V, N, Z flags, then practise with a quiz.</p>
+      <span class="go">Open →</span>
+    </a>
+  </div>
+</section>
 
 <section class="band wrap group" style="padding-top:0">
   <div class="next"><span class="hand">more topics coming soon</span><span>(right after I stop procrastinating)</span></div>

@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SRT divider architecture · I should be studying</title>
+<meta name="description" content="An interactive radix-2 SRT divider: clock it cycle by cycle and click any block to see inside it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600&family=Nunito:wght@400;600;700&family=Caveat:wght@600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* VOICE: warm, self-aware tutor who loves circuits.
+   IDEA: a breadboard / lab bench: a live datapath you clock by hand and probe block by block.
+   PICTURE: the datapath itself, glowing where signals flow, with an inspector panel beside it.
+   COLOUR and TYPE: ink blue, butter, coral, sage on dot-grid paper; Sora + Nunito + Caveat + JetBrains Mono.
+   LAYOUT: nav, title, controls, datapath + inspector, cycle log, why-it's-fast notes, checklist. */
+:root{color-scheme:light dark;--bg:light-dark(#f5f8fc,#0f1830);--dotc:light-dark(#d3dceb,#223156);--ink:light-dark(#1f3358,#e9eefb);--sub:light-dark(#53627f,#aab6d3);--mute:light-dark(#76839c,#7f8cab);--card:light-dark(#ffffff,#16224a);--line:light-dark(#dfe6f1,#2a3a68);--blue:light-dark(#2f5597,#7aa2f7);--bluebg:light-dark(#dce7fb,#1f3170);--butter:#ffd166;--glow:light-dark(#fff4d6,#3a3214);--coral:#f2665e;--coralbg:light-dark(#fde3e1,#4a1f2a);--sage:#7fb48f;--sagebg:light-dark(#e0f1e5,#173a2a);--wall:light-dark(#e6eefa,#16234a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:17px/1.6 Nunito,system-ui,sans-serif;overflow-x:clip;background-color:var(--bg);background-image:radial-gradient(var(--dotc) 1.2px,transparent 1.3px);background-size:22px 22px}
+h1,h2,h3{font-family:Sora,Nunito,sans-serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(26px,3.2vw,36px);margin-bottom:8px}
+.wrap{max-width:1240px;margin:0 auto}.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.hand{font-family:Caveat,cursive;font-weight:600}.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.lead{color:var(--sub);max-width:66ch;margin:0 0 24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;padding:0 16px;border-radius:999px;font:700 15px Nunito,sans-serif;cursor:pointer;border:2px solid var(--ink);color:var(--ink);background:transparent}
+.btn.fill{background:var(--ink);color:var(--bg)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,.blk:focus-visible{outline:3px solid var(--coral);outline-offset:3px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:18px;padding-bottom:0}
+.logo{display:flex;align-items:center;gap:10px;font:600 19px Sora,sans-serif;color:var(--ink);text-decoration:none}
+.logo i{width:34px;height:34px;border-radius:10px;background:var(--butter);display:grid;place-items:center;font-style:normal;color:#1f3358;transform:rotate(-6deg)}
+.crumb{font-weight:700;color:var(--sub);font-size:15px}
+.crumb a{color:var(--sub);text-decoration:none;display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
+.crumb a:hover{color:var(--ink)}
+.head{padding-top:clamp(18px,3vw,30px);padding-bottom:8px}
+.head h1{font-size:clamp(34px,5vw,52px)}
+.head h1 span{position:relative;white-space:nowrap}
+.head h1 span::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.06em;height:.3em;background:var(--butter);opacity:.7;z-index:-1;border-radius:4px;transform:rotate(-1deg)}
+.aside{font-size:clamp(24px,3vw,30px);color:var(--coral);margin:4px 0 0;transform:rotate(-1.5deg);transform-origin:left}
+.head p.l{color:var(--sub);font-size:18px;max-width:70ch;margin:14px 0 0}
+.head p.l a{color:var(--blue);font-weight:700}
+</style>
+<nav class="band wrap" aria-label="Main">
+  <a class="logo" href="../../"><i aria-hidden="true">✎</i>i should be studying</a>
+  <div class="crumb"><a href="../../">Home</a> / <a href="../">Digital arithmetic</a> / <span>SRT architecture</span></div>
+</nav>
+<header class="band wrap head">
+  <h1>Inside an <span>SRT divider</span></h1>
+  <p class="aside hand">(the actual circuit. go on, click things)</p>
+  <p class="l">This is the hardware that runs radix-2 SRT division. Clock it one step at a time, watch the signals flow, and click any block to see what's happening inside. New to SRT? Start with the <a href="../digit-recurrence/">digit-recurrence page</a>.</p>
+</header>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-end;margin-bottom:16px}
+.bar label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:700;color:var(--sub)}
+.bin{display:flex;align-items:center;border:2px solid var(--line);border-radius:12px;background:var(--card);height:46px;padding:0 10px}
+.bin span{font:500 17px "JetBrains Mono",monospace;color:var(--mute)}
+.bin input{border:0;background:transparent;color:var(--ink);font:500 17px "JetBrains Mono",monospace;width:7.2ch;outline:none;padding:0}
+.bin:focus-within{border-color:var(--coral)}
+.bar select{height:46px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:700 15px Nunito,sans-serif;padding:0 10px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctl select{height:44px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:700 14px Nunito,sans-serif;padding:0 10px}
+.tog{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--sub);cursor:pointer;min-height:44px}
+.tog input{width:18px;height:18px;accent-color:var(--coral)}
+#err{color:var(--coral);font-weight:700;font-size:15px;margin:-6px 0 12px}
+.lab{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1080px){.lab{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}}
+.bench{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:clamp(14px,2vw,22px)}
+.status{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:8px;font-size:14px;font-weight:700;color:var(--sub)}
+.pill{padding:4px 12px;border-radius:999px;background:var(--wall);color:var(--ink)}
+.pill.c{background:var(--coralbg);color:var(--coral)}
+.dp svg{display:block;width:100%;min-width:620px;height:auto}
+.blk{cursor:pointer}
+.blk rect{fill:var(--card);stroke:var(--line);stroke-width:1.5;transition:fill .3s,stroke .3s}
+.blk:hover rect{stroke:var(--blue)}
+.blk.on rect{fill:var(--glow);stroke:var(--coral);stroke-width:2.2}
+.blk.sel rect{stroke:var(--ink);stroke-width:3}
+.bt{font:700 13px Nunito,sans-serif;fill:var(--ink);pointer-events:none}
+.bv{font:500 12px "JetBrains Mono",monospace;fill:var(--sub);pointer-events:none}
+.blk.on .bv{fill:var(--ink)}
+.wr{fill:none;stroke:var(--mute);stroke-width:2;marker-end:url(#ag);opacity:.7}
+.wr.on{stroke:var(--coral);opacity:1;stroke-dasharray:7 5;marker-end:url(#ac);animation:flow .9s linear infinite}
+.wl{font:700 12px Nunito,sans-serif;fill:var(--sub)}
+@keyframes flow{to{stroke-dashoffset:-24}}
+.cap{font-size:16.5px;line-height:1.6;min-height:80px;margin:12px 0}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+.insp{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:clamp(16px,2vw,22px);position:relative}
+.insp::before{content:"";position:absolute;top:-11px;left:34px;width:86px;height:24px;background:var(--butter);opacity:.85;transform:rotate(-3deg);border-radius:3px}
+.insp .top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.insp h3{font-size:21px}
+.insp .tag{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--wall);color:var(--blue)}
+.insp p{margin:6px 0 12px;color:var(--sub);font-size:15.5px}
+.io{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:14px;margin:6px 0 14px}
+.io b{color:var(--sub);font-weight:700}.io span{font-family:"JetBrains Mono",monospace;font-size:14px;overflow-wrap:anywhere}
+.mini{width:100%;border-collapse:collapse;font-size:13.5px}
+.mini th{text-align:left;color:var(--mute);font-weight:700;font-size:12px;border-bottom:2px solid var(--ink);padding:5px 8px}
+.mini td{padding:5px 8px;border-bottom:1px solid var(--line);font-family:"JetBrains Mono",monospace;white-space:nowrap}
+.mini tr.hit td{background:var(--glow)}
+.mini td.p{color:var(--blue)}.mini td.n{color:var(--coral)}
+.bitgrid{font:500 16px/1.7 "JetBrains Mono",monospace;display:grid;grid-template-columns:auto auto;gap:0 12px;justify-content:start;margin:4px 0 8px}
+.bitgrid .k{font:700 13px Nunito,sans-serif;color:var(--sub);align-self:center}
+.bitgrid .c{font-size:12px;color:var(--coral)}
+.bitgrid .sum{border-top:2px solid var(--ink)}
+.hb{background:var(--butter);color:#1f3358;border-radius:3px}
+.sig{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:6px}
+.sig div{border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px;display:flex;justify-content:space-between;gap:8px}
+.sig div b{font-family:"JetBrains Mono",monospace}
+.sig div.on{background:var(--glow);border-color:var(--coral)}
+.ob{text-decoration:overline;text-decoration-thickness:2px}
+</style>
+<main>
+<section class="band wrap" style="padding-top:12px" aria-label="Interactive divider">
+  <div class="bar">
+    <label class="f">Dividend x<span class="bin"><span>0.</span><input id="xi" value="101101" maxlength="6" inputmode="numeric" autocomplete="off" aria-label="Dividend bits after the point"></span></label>
+    <label class="f">Divisor d (starts with 1)<span class="bin"><span>0.</span><input id="di" value="111001" maxlength="6" inputmode="numeric" autocomplete="off" aria-label="Divisor bits after the point"></span></label>
+    <label class="f">Examples<select id="pre"><option value="">Choose…</option><option value="101101,111001">Uses 1, 0 and −1</option><option value="000101,110000">Needs the final fix</option><option value="100100,110000">Comes out exact</option></select></label>
+  </div>
+  <div id="err" role="alert"></div>
+  <div class="lab">
+    <div class="bench">
+      <div class="status"><span class="pill" id="cyc">Cycle 0</span><span class="pill c" id="ph">Load</span><span id="prog"></span></div>
+      <div class="dp scroll">
+        <svg viewBox="0 0 720 380" role="img" aria-labelledby="dpT">
+          <title id="dpT">Datapath of a radix-2 SRT divider. Each block can be clicked to inspect it.</title>
+          <defs>
+            <marker id="ag" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="var(--mute)" stroke-width="1.8" stroke-linecap="round"/></marker>
+            <marker id="ac" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#f2665e" stroke-width="1.8" stroke-linecap="round"/></marker>
+          </defs>
+          <path class="wr" id="w-x" d="M90 98 L90 138"/><text class="wl" x="90" y="90" text-anchor="middle">x (load)</text>
+          <path class="wr" id="w-ws" d="M150 170 L188 170"/>
+          <path class="wr" id="w-sa" d="M310 170 L398 170"/><text class="wl" x="354" y="160" text-anchor="middle">2w</text>
+          <path class="wr" id="w-sq" d="M250 140 L250 88"/><text class="wl" x="258" y="120">top 3 bits</text>
+          <path class="wr" id="w-qm" d="M330 58 L398 58"/><text class="wl" x="372" y="50" text-anchor="middle">q</text>
+          <path class="wr" id="w-qr" d="M352 58 L352 14 L710 14 L710 170 L702 170"/><circle cx="352" cy="58" r="3.5" fill="var(--mute)"/>
+          <path class="wr" id="w-dm" d="M580 58 L532 58"/>
+          <path class="wr" id="w-ma" d="M465 86 L465 138"/><text class="wl" x="473" y="117">−q·d</text>
+          <path class="wr" id="w-loop" d="M465 200 L465 300 L90 300 L90 202"/><text class="wl" x="300" y="292" text-anchor="middle">w[j+1] back into W</text>
+          <path class="wr" id="w-ac" d="M465 300 L578 300"/><circle cx="465" cy="300" r="3.5" fill="var(--mute)"/>
+          <path class="wr" id="w-rc" d="M640 200 L640 268"/>
+          <path class="wr" id="w-out" d="M640 330 L640 362"/><text class="wl" x="630" y="358" text-anchor="end">Q, remainder</text>
+          <g class="blk" id="b-W" data-b="W" tabindex="0" role="button" aria-label="Inspect residual register W"><rect x="30" y="140" width="120" height="60" rx="10"/><text class="bt" x="90" y="163" text-anchor="middle">Residual W</text><text class="bv" id="v-W" x="90" y="185" text-anchor="middle"></text></g>
+          <g class="blk" id="b-S" data-b="S" tabindex="0" role="button" aria-label="Inspect shifter"><rect x="190" y="140" width="120" height="60" rx="10"/><text class="bt" x="250" y="163" text-anchor="middle">Shift ×2</text><text class="bv" id="v-S" x="250" y="185" text-anchor="middle"></text></g>
+          <g class="blk" id="b-QS" data-b="QS" tabindex="0" role="button" aria-label="Inspect digit selection"><rect x="190" y="30" width="140" height="56" rx="10"/><text class="bt" x="260" y="52" text-anchor="middle">Digit selection</text><text class="bv" id="v-QS" x="260" y="73" text-anchor="middle"></text></g>
+          <g class="blk" id="b-M" data-b="M" tabindex="0" role="button" aria-label="Inspect multiple select"><rect x="400" y="30" width="130" height="56" rx="10"/><text class="bt" x="465" y="52" text-anchor="middle">Multiple select</text><text class="bv" id="v-M" x="465" y="73" text-anchor="middle"></text></g>
+          <g class="blk" id="b-D" data-b="D" tabindex="0" role="button" aria-label="Inspect divisor register D"><rect x="580" y="30" width="120" height="56" rx="10"/><text class="bt" x="640" y="52" text-anchor="middle">Divisor D</text><text class="bv" id="v-D" x="640" y="73" text-anchor="middle"></text></g>
+          <g class="blk" id="b-A" data-b="A" tabindex="0" role="button" aria-label="Inspect adder"><rect x="400" y="140" width="130" height="60" rx="10"/><text class="bt" x="465" y="163" text-anchor="middle">Adder</text><text class="bv" id="v-A" x="465" y="185" text-anchor="middle"></text></g>
+          <g class="blk" id="b-QR" data-b="QR" tabindex="0" role="button" aria-label="Inspect quotient register"><rect x="580" y="140" width="120" height="60" rx="10"/><text class="bt" x="640" y="163" text-anchor="middle">Quotient Q</text><text class="bv" id="v-QR" x="640" y="185" text-anchor="middle"></text></g>
+          <g class="blk" id="b-C" data-b="C" tabindex="0" role="button" aria-label="Inspect sign check and fix"><rect x="580" y="270" width="120" height="60" rx="10"/><text class="bt" x="640" y="293" text-anchor="middle">Sign check, fix</text><text class="bv" id="v-C" x="640" y="315" text-anchor="middle"></text></g>
+          <g class="blk" id="b-CT" data-b="CT" tabindex="0" role="button" aria-label="Inspect control unit"><rect x="30" y="318" width="170" height="50" rx="10" stroke-dasharray="5 4"/><text class="bt" x="115" y="338" text-anchor="middle">Control + clock</text><text class="bv" id="v-CT" x="115" y="357" text-anchor="middle"></text></g>
+        </svg>
+      </div>
+      <p class="hint">Tip: click any block to inspect it. Arrow keys step, space plays.</p>
+      <p class="cap" id="cap" aria-live="polite"></p>
+      <div class="ctl">
+        <button class="btn" id="bReset" aria-label="Reset">↺</button>
+        <button class="btn" id="bPrev" aria-label="Step back">◀</button>
+        <button class="btn fill" id="bPlay">▶ Run</button>
+        <button class="btn" id="bNext">Clock ▸</button>
+        <select id="spd" aria-label="Speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+        <label class="tog"><input type="checkbox" id="slow" checked>Slow motion inside each cycle</label>
+      </div>
+    </div>
+    <aside class="insp" aria-live="polite">
+      <div class="top"><h3 id="iT">Inspector</h3><label class="tog"><input type="checkbox" id="follow" checked>Follow the action</label></div>
+      <div id="iBody"></div>
+    </aside>
+  </div>
+</section>
+
+<style>
+.log{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(12px,2vw,22px)}
+.log table{width:100%;border-collapse:collapse;font-size:15px}
+.log th{text-align:left;font-weight:700;color:var(--mute);font-size:13px;border-bottom:2px solid var(--ink);padding:8px 10px}
+.log td{padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.log td.mono{font-size:14px}
+.log tbody tr{cursor:pointer}.log tbody tr:hover td{background:var(--wall)}
+.log tr.now td{background:var(--glow)}
+</style>
+<section class="band wrap" style="padding-top:0">
+  <h2>Cycle log</h2>
+  <p class="lead">One row per clock cycle. Click a row to jump the circuit to the end of that cycle.</p>
+  <div class="log scroll"><table><thead><tr><th>Cycle</th><th>2w</th><th>Top bits</th><th>q</th><th>W after</th><th>Q</th><th>QM = Q − 2⁻ʲ</th></tr></thead><tbody id="lb"></tbody></table></div>
+</section>
+
+<style>
+.notes{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.note{background:#ffe8a3;color:#3a2f12;border-radius:6px 6px 20px 6px;padding:22px 22px 20px;transform:rotate(.5deg)}
+.note:nth-child(2){background:#d7ecdc;color:#173a24;transform:rotate(-.5deg)}
+.note:nth-child(3){background:#f9d3cf;color:#4a1a17;transform:rotate(.4deg)}
+.note h3{font-size:18px;margin-bottom:6px;color:inherit}.note p{margin:0;font-size:16px}
+</style>
+<section class="band wrap">
+  <h2>Why this circuit is fast</h2>
+  <p class="lead">The clock can only tick as fast as the slowest path through one cycle. SRT keeps that path short.</p>
+  <div class="notes">
+    <div class="note"><h3>Tiny digit choice</h3><p>Restoring and non-restoring division need a full-width subtraction before they know the digit, and its carry must ripple through every bit. Here, the selection logic looks at just 3 bits, so it's the same small circuit for 8-bit or 64-bit division.</p></div>
+    <div class="note"><h3>Carry-save residual</h3><p>Real SRT dividers keep W as two registers (sum and carry) and use a 3:2 carry-save adder. Nothing ripples, so each cycle takes the same short time. This simulator uses one normal register so the values are easy to read.</p></div>
+    <div class="note"><h3>On-the-fly quotient</h3><p>The quotient register keeps both Q and Q − 2⁻ʲ, appending one bit to each per cycle. When a −1 digit arrives, it just switches to the other copy, so there's no big subtraction at the end.</p></div>
+  </div>
+</section>
+
+<style>
+.chk{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.card{border:1px solid var(--line);border-radius:16px;padding:18px 20px;background:var(--card)}
+.card h3{font-size:18px;margin-bottom:10px}
+.card ol{margin:0;padding-left:20px}.card li{margin-bottom:8px}.card li::marker{color:var(--coral);font-weight:700}
+</style>
+<section class="band wrap" style="padding-top:0">
+  <h2>Questions to ask when you draw or trace the datapath</h2>
+  <div class="chk" style="margin-top:18px">
+    <div class="card"><h3>Within one cycle</h3><ol>
+      <li>Which value is in W right now, before the clock edge?</li>
+      <li>Which 3 bits of 2w reach the selection logic, and what q do they give?</li>
+      <li>Which input does the multiplexer pass: +d, 0 or −d?</li>
+      <li>What does the adder output before the edge?</li></ol></div>
+    <div class="card"><h3>At the clock edge</h3><ol>
+      <li>Which registers are enabled to load?</li>
+      <li>What new value does W take?</li>
+      <li>Which rule updates Q and QM for this q?</li></ol></div>
+    <div class="card"><h3>After the last cycle</h3><ol>
+      <li>Is the sign bit of W set?</li>
+      <li>If so: add d to W, and take QM instead of Q.</li>
+      <li>Check x = Q·d + w·2⁻ⁿ.</li></ol></div>
+  </div>
+</section>
+</main>
+
+<footer class="band wrap" style="padding-top:10px;padding-bottom:36px;text-align:center">
+  <a href="../" style="color:var(--sub);font-weight:700;text-decoration:none;display:inline-flex;min-height:44px;align-items:center">← Back to Digital arithmetic</a>
+  <div class="hand" style="font-size:24px;color:var(--sub)">you just clocked a divider by hand. legend ♥</div>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const N=6,S=64;
+let X=45,D=57,frames=[],cur=0,playing=false,timer=null,speed=1,sel='W',follow=true;
+const T=()=>700/speed;
+const fmt=v=>String(parseFloat(v.toFixed(12)));
+const dec=i=>fmt(i/S);
+const pat=(v,w)=>{const m=1<<w;return(((v%m)+m)%m).toString(2).padStart(w,'0')};
+const tc=v=>{const s=pat(v,8);return s.slice(0,2)+'.'+s.slice(2)};
+const qbits=(v,k)=>k===0?'0.':v<0?'—':'0.'+v.toString(2).padStart(k,'0');
+const qs=q=>q<0?'−1':String(q);
+const dgH=q=>q<0?'<span class="ob">1</span>':String(q);
+const dgT=q=>q<0?'1̄':String(q);
+const selq=t=>t>=S/2?1:t>=-S/2?0:-1;
+const RULE={'1':'Q ← Q‖1, QM ← Q‖0','0':'Q ← Q‖0, QM ← QM‖1','-1':'Q ← QM‖1, QM ← QM‖0'};
+
+function build(){const f=[];let w=X,Q=0,k=0,dig=[],hist=[w],otf=[];
+const base=()=>({w,Q,k,dig:dig.slice(),hist:hist.slice(),otf:otf.slice()});
+f.push({...base(),ph:'load',cy:0,focus:'W',act:['x','W','D','CT'],sig:{LOAD:1},cap:`Cycle 0: the LOAD signal copies x = ${dec(X)} into W and d = ${dec(D)} into D. The quotient register starts empty.`});
+const log=[];
+for(let j=1;j<=N;j++){const t=2*w,q=selq(t),op=-q*D,r=t+op,top=tc(t).slice(0,4);
+f.push({...base(),ph:'shift',cy:j,t,q,focus:'QS',act:['W','ws','S','sq','QS','CT'],sig:{},cap:`Cycle ${j}: the shifter turns W = ${tc(w)} into 2w = ${tc(t)} (just wiring). Its top 3 bits, ${top}, reach the selection logic, which outputs q = ${qs(q)}.`});
+f.push({...base(),ph:'add',cy:j,t,q,op,r,focus:'A',act:['QS','qm','M','D','dm','ma','S','sa','A','CT'],sig:{SEL:q},cap:`Still cycle ${j}: q = ${qs(q)} makes the multiplexer pass ${q===1?'−d':q===-1?'+d':'0'} = ${tc(op)}. The adder computes 2w ${q===1?'−':q===-1?'+':'+'} ${q===0?'0':'d'} = ${tc(r)} (${dec(r)}). Nothing is stored yet.`});
+Q=2*Q+q;k++;dig.push(q);w=r;hist.push(w);otf.push({j,q,Q,QM:Q-1});
+log.push({j,t,top,q,w,Q,k,fi:f.length});
+f.push({...base(),ph:'edge',cy:j,t,q,op,r,focus:'QR',act:['A','loop','W','qr','QR','CT'],sig:{SEL:q,W_EN:1,Q_EN:1},cap:`Clock edge! W loads ${tc(w)} (${dec(w)}). The quotient register uses the rule for q = ${qs(q)} (${RULE[q]}), so Q = ${qbits(Q,k)}.`})}
+const neg=w<0,QM=Q-1;
+f.push({...base(),ph:'check',cy:N,focus:'C',act:['loop','ac','C','QR','rc','CT'],sig:{},cap:neg?`All ${N} digits are done. The sign check sees W = ${tc(w)}: the sign bit is 1, so the remainder is negative and needs fixing.`:`All ${N} digits are done. The sign check sees W = ${tc(w)}: the sign bit is 0, so no fix is needed and Q is the answer.`});
+let res=Q,rem=w;
+if(neg){rem=w+D;res=QM;const wb=w;w=rem;hist.push(w);
+f.push({...base(),ph:'fix',cy:N,wb,focus:'C',act:['C','W','QR','rc','ac','CT'],sig:{FIX:1,W_EN:1},cap:`Fix: add d once, so W = ${tc(wb)} + d = ${tc(rem)}. The quotient register already holds QM = Q − 2⁻⁶ = ${qbits(QM,N)}, so that copy becomes the answer. No subtraction needed.`})}
+f.push({...base(),ph:'done',cy:N,res,rem,neg,focus:'C',act:['C','out','CT'],sig:{DONE:1},cap:`Done: Q = ${qbits(res,N)} = ${dec(res)} and the remainder is W·2⁻⁶ = ${fmt(rem/S/S)}. Check: ${dec(res)} × ${dec(D)} + ${fmt(rem/S/S)} = ${fmt(res*D/S/S+rem/S/S)} = x.`});
+return{f,log,neg,res,rem}}
+
+const PH={load:'Load',shift:'Shift + select',add:'Multiplex + add',edge:'Clock edge',check:'Sign check',fix:'Fix',done:'Done'};
+const BL=['W','S','QS','M','D','A','QR','C','CT'],WR=['x','ws','sa','sq','qm','qr','dm','ma','loop','ac','rc','out'];
+function dp(f){const v={W:tc(f.w),S:f.t!==undefined&&f.ph!=='edge'?tc(f.t):'—',QS:f.q!==undefined&&f.ph!=='edge'?'q = '+qs(f.q):'—',M:f.ph==='add'?tc(f.op):'—',D:tc(D),A:f.ph==='add'?tc(f.r):'—',QR:f.ph==='done'?qbits(f.res,N):'0.'+f.dig.map(dgT).join(''),C:f.ph==='check'||f.ph==='fix'||f.ph==='done'?(f.ph==='fix'?'+d, take QM':f.w<0?'w < 0 ✗':(f.ph==='done'&&f.neg?'fixed ✓':'w ≥ 0 ✓')):'—',CT:`cycle ${f.cy} / ${N}`};
+if(f.ph==='edge'){v.S='—';v.QS='—'}
+BL.forEach(b=>{$('v-'+b).textContent=v[b];$('b-'+b).classList.toggle('on',f.act.includes(b));$('b-'+b).classList.toggle('sel',b===sel)});
+WR.forEach(w=>$('w-'+w).classList.toggle('on',f.act.includes(w)))}
+
+function addGrid(a,b){const A=pat(a,8),B=pat(b,8);let c=0,cin=Array(8).fill(0),s='';for(let i=7;i>=0;i--){cin[i]=c;const t=+A[i]+ +B[i]+c;s=(t&1)+s;c=t>>1}
+const dot=x=>x.slice(0,2)+'.'+x.slice(2);const cr=cin.map(x=>x?'1':' ').join('');
+return`<div class="bitgrid"><span class="k">carry in</span><span class="c">${cr.trim()?dot(cr).replace(/ /g,'&nbsp;').replace('.',cr[1]===' '&&cr[2]===' '?'&nbsp;':'.'):'(no carries)'}</span><span class="k">2w</span><span>${dot(A)}</span><span class="k">−q·d</span><span>${dot(B)}</span><span class="k sum">sum</span><span class="sum">${dot(s)}</span></div><p>The carry out of the leftmost bit is simply dropped. That's how two's complement works.</p>`}
+function ttable(t){const rows=[['10.0',-2],['10.1',-1.5],['11.0',-1],['11.1',-.5],['00.0',0],['00.1',.5],['01.0',1],['01.1',1.5]];const top=t===undefined?'':tc(t).slice(0,4);
+return`<table class="mini"><thead><tr><th>Top bits of 2w</th><th>Value ≈</th><th>q</th></tr></thead><tbody>${rows.map(([b,v])=>{const q=selq(v*S);return`<tr class="${b===top?'hit':''}"><td>${b}</td><td>${fmt(v)}</td><td class="${q>0?'p':q<0?'n':''}">${qs(q)}</td></tr>`}).join('')}</tbody></table>`}
+function otfTable(f){if(!f.otf.length)return'<p>No digits yet. They arrive one per clock edge.</p>';
+return`<table class="mini"><thead><tr><th>j</th><th>q</th><th>Q</th><th>QM</th></tr></thead><tbody>${f.otf.map((o,i)=>`<tr class="${i===f.otf.length-1&&f.ph==='edge'?'hit':''}"><td>${o.j}</td><td class="${o.q>0?'p':o.q<0?'n':''}">${qs(o.q)}</td><td>${qbits(o.Q,o.j)}</td><td>${qbits(o.QM,o.j)}</td></tr>`).join('')}</tbody></table>`}
+function shiftGrid(f){if(f.t===undefined)return'<p>Waiting for the next cycle.</p>';const a=tc(f.w),b=tc(f.t);return`<div class="bitgrid"><span class="k">W</span><span>${a}</span><span class="k">2w</span><span><span class="hb">${b.slice(0,4)}</span>${b.slice(4)}</span></div><p>Every bit moves one place left and a 0 enters on the right. The highlighted top 3 bits go up to the selection logic.</p>`}
+function sigs(f){const all=['LOAD','SEL','W_EN','Q_EN','FIX','DONE'];return`<div class="sig">${all.map(s=>{const v=f.sig[s];const on=v!==undefined&&v!==0||s==='SEL'&&v===0;return`<div class="${on?'on':''}"><span>${s}</span><b>${v===undefined?'0':s==='SEL'?qs(v):v}</b></div>`}).join('')}</div>`}
+
+function insp(f){const b=sel;let t='',tag='',h='';
+if(b==='W'){t='Residual W';tag='Register';h=`<p>Holds the partial remainder. It loads x at the start and a new value at every clock edge.</p><div class="io"><b>Now</b><span>${tc(f.w)} = ${dec(f.w)}</span></div><table class="mini"><thead><tr><th>after cycle</th><th>W</th><th>value</th></tr></thead><tbody>${f.hist.map((v,i)=>`<tr class="${i===f.hist.length-1?'hit':''}"><td>${i>N?'fix':i}</td><td>${tc(v)}</td><td>${dec(v)}</td></tr>`).join('')}</tbody></table><p style="margin-top:12px">Real dividers keep W as two carry-save registers so no carry ever ripples.</p>`}
+else if(b==='S'){t='Shift ×2';tag='Wiring';h=`<p>Doubling a binary number is just moving every bit one place left. No gates, only wires.</p>${shiftGrid(f)}`}
+else if(b==='QS'){t='Digit selection';tag='Small logic';h=`<p>Looks at only the top 3 bits of 2w (sign, integer bit, first fraction bit) and compares them with ±½.</p><div class="io"><b>In</b><span>${f.t===undefined||f.ph==='edge'?'—':tc(f.t).slice(0,4)}</span><b>Out</b><span>${f.q===undefined||f.ph==='edge'?'—':'q = '+qs(f.q)}</span></div>${ttable(f.ph==='shift'||f.ph==='add'?f.t:undefined)}<p style="margin-top:12px">8 possible inputs means it's a tiny lookup table, whatever the word length.</p>`}
+else if(b==='M'){t='Multiple select';tag='Multiplexer';const ch=f.ph==='add'?f.q:null;h=`<p>A 3-way switch, controlled by q, that picks what gets added to 2w.</p><table class="mini"><thead><tr><th>q</th><th>passes</th><th>bits</th></tr></thead><tbody><tr class="${ch===1?'hit':''}"><td class="p">1</td><td>−d</td><td>${tc(-D)}</td></tr><tr class="${ch===0?'hit':''}"><td>0</td><td>0</td><td>${tc(0)}</td></tr><tr class="${ch===-1?'hit':''}"><td class="n">−1</td><td>+d</td><td>${tc(D)}</td></tr></tbody></table><p style="margin-top:12px">−d is made by inverting every bit of d and adding 1 through the adder's carry-in.</p>`}
+else if(b==='D'){t='Divisor D';tag='Register';const inv=pat(~D,8);h=`<p>Holds d for the whole division. It's normalised, so ½ ≤ d &lt; 1.</p><div class="bitgrid"><span class="k">d</span><span>${tc(D)}</span><span class="k">invert</span><span>${inv.slice(0,2)}.${inv.slice(2)}</span><span class="k">+1</span><span>00.000001</span><span class="k sum">−d</span><span class="sum">${tc(-D)}</span></div>`}
+else if(b==='A'){t='Adder';tag='Adder';h=`<p>Computes 2w − q·d. Here it's a normal adder. Fast chips use a 3:2 carry-save adder instead, so the carry never ripples.</p>${f.ph==='add'?addGrid(f.t,f.op):f.ph==='edge'?`<div class="io"><b>Just stored</b><span>${tc(f.r)} = ${dec(f.r)}</span></div>`:'<p>Idle right now. It works in the "multiplex + add" part of each cycle.</p>'}`}
+else if(b==='QR'){t='Quotient Q';tag='Register';h=`<p>On-the-fly conversion: it keeps Q and QM = Q − 2⁻ʲ, and appends one bit to each at every clock edge.</p><div class="io"><b>q = 1</b><span>${RULE['1']}</span><b>q = 0</b><span>${RULE['0']}</span><b>q = −1</b><span>${RULE['-1']}</span></div>${otfTable(f)}`}
+else if(b==='C'){t='Sign check, fix';tag='Final step';h=`<p>After the last cycle, it looks at W's sign bit. If it's negative, add d once and take QM instead of Q.</p>${f.ph==='check'||f.ph==='fix'||f.ph==='done'?`<div class="io"><b>W</b><span>${tc(f.ph==='fix'?f.wb:f.w)}</span><b>Sign bit</b><span>${(f.ph==='fix'?f.wb:f.w)<0?'1 → negative, fix it':'0 → fine'}</span>${f.ph==='done'?`<b>Quotient</b><span>${qbits(f.res,N)} = ${dec(f.res)}</span><b>Remainder</b><span>${fmt(f.rem/S/S)}</span>`:''}</div>`:'<p>Waiting for the last cycle to finish.</p>'}`}
+else{t='Control + clock';tag='Control';h=`<p>A counter tracks the cycle and drives the control signals. Highlighted signals are active right now.</p><div class="io"><b>Cycle</b><span>${f.cy} of ${N}</span><b>Phase</b><span>${PH[f.ph]}</span></div>${sigs(f)}<p style="margin-top:12px">One full cycle = shift + select + add, then the clock edge stores the results.</p>`}
+$('iT').textContent=t;$('iBody').innerHTML=`<span class="tag">${tag}</span>${h}`}
+
+function render(anim){const f=frames[cur];if(follow)sel=f.focus;dp(f);insp(f);
+$('cap').textContent=f.cap;$('cyc').textContent=f.ph==='load'?'Cycle 0':f.ph==='check'||f.ph==='fix'||f.ph==='done'?'After cycle '+N:'Cycle '+f.cy+' of '+N;$('ph').textContent=PH[f.ph];$('prog').textContent=`step ${cur+1} of ${frames.length}`;
+[...$('lb').children].forEach(r=>r.classList.toggle('now',+r.dataset.c===f.cy&&f.ph!=='check'&&f.ph!=='fix'&&f.ph!=='done'||r.dataset.c==='end'&&(f.ph==='check'||f.ph==='fix'||f.ph==='done')));
+if(anim&&!matchMedia('(prefers-reduced-motion: reduce)').matches)f.act.forEach(b=>{const e=$('b-'+b);e&&e.animate([{opacity:.55},{opacity:1}],{duration:T()*.6})})}
+const slow=()=>$('slow').checked;
+function next(){if(cur>=frames.length-1)return false;if(slow()){cur++}else{let i=cur+1;while(i<frames.length-1&&(frames[i].ph==='shift'||frames[i].ph==='add'))i++;cur=i}render(true);return true}
+function prev(){if(cur<=0)return;if(slow()){cur--}else{let i=cur-1;while(i>0&&(frames[i].ph==='shift'||frames[i].ph==='add'))i--;cur=i}render(false)}
+function pb(){$('bPlay').textContent=playing?'❚❚ Pause':'▶ Run'}
+function stop(){playing=false;pb();clearTimeout(timer)}
+function tick(){if(!playing)return;if(!next()){stop();return}timer=setTimeout(tick,T()*(slow()?1.8:2.6)+600/speed)}
+
+function logTable(R){$('lb').innerHTML=R.log.map(r=>`<tr data-c="${r.j}" data-i="${r.fi}" tabindex="0"><td>${r.j}</td><td class="mono">${tc(r.t)}</td><td class="mono"><b>${r.top}</b></td><td class="mono" style="color:${r.q>0?'var(--blue)':r.q<0?'var(--coral)':'inherit'}">${dgH(r.q)}</td><td class="mono">${tc(r.w)} <small style="color:var(--mute)">(${dec(r.w)})</small></td><td class="mono">${qbits(r.Q,r.k)}</td><td class="mono">${qbits(r.Q-1,r.k)}</td></tr>`).join('')+
+`<tr data-c="end" data-i="${frames.length-1}" tabindex="0"><td>end</td><td colspan="3">${R.neg?'W negative: add d, take QM':'W ≥ 0: keep Q'}</td><td class="mono">${tc(R.rem)}</td><td class="mono" colspan="2"><b>${qbits(R.res,N)}</b> = ${dec(R.res)}</td></tr>`;
+[...$('lb').children].forEach(r=>{const go=()=>{stop();cur=+r.dataset.i;render(true);document.querySelector('.bench').scrollIntoView({behavior:'smooth',block:'start'})};r.addEventListener('click',go);r.addEventListener('keydown',e=>{if(e.key==='Enter')go()})})}
+
+function load(){const xs=$('xi').value.trim(),ds=$('di').value.trim(),e=$('err');
+if(!/^[01]{6}$/.test(xs)||!/^[01]{6}$/.test(ds)){e.textContent='Enter exactly 6 bits (0s and 1s) for both numbers.';return}
+const x=parseInt(xs,2),d=parseInt(ds,2);
+if(d<S/2){e.textContent='The divisor must be normalised: its first bit after the point has to be 1.';return}
+if(x>=d){e.textContent='Make the dividend smaller than the divisor.';return}
+e.textContent='';X=x;D=d;try{localStorage.setItem('srt-in',JSON.stringify([xs,ds]))}catch(_){}
+stop();const R=build();frames=R.f;cur=0;logTable(R);render(false)}
+
+try{const s=JSON.parse(localStorage.getItem('srt-in')||'null');if(Array.isArray(s)){$('xi').value=s[0];$('di').value=s[1]}}catch(_){}
+$('xi').addEventListener('input',load);$('di').addEventListener('input',load);
+$('pre').addEventListener('change',e=>{if(!e.target.value)return;const[a,b]=e.target.value.split(',');$('xi').value=a;$('di').value=b;e.target.value='';load()});
+document.querySelectorAll('.blk').forEach(g=>{const pick=()=>{sel=g.dataset.b;follow=false;$('follow').checked=false;dp(frames[cur]);insp(frames[cur])};g.addEventListener('click',pick);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}})});
+$('follow').addEventListener('change',e=>{follow=e.target.checked;render(false)});
+$('bNext').onclick=()=>{stop();next()};
+$('bPrev').onclick=()=>{stop();prev()};
+$('bReset').onclick=()=>{stop();cur=0;render(false)};
+$('bPlay').onclick=()=>{if(playing){stop();return}if(cur>=frames.length-1){cur=0;render(false)}playing=true;pb();timer=setTimeout(tick,200)};
+$('spd').onchange=e=>{speed=+e.target.value};
+document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)||e.target.closest&&e.target.closest('.blk,tr'))return;
+if(e.key==='ArrowRight'){e.preventDefault();$('bNext').click()}else if(e.key==='ArrowLeft'){e.preventDefault();$('bPrev').click()}else if(e.key===' '){e.preventDefault();$('bPlay').click()}});
+load();
+}
+</script>
+</body>
+</html>

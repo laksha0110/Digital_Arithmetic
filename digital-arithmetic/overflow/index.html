@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overflow: signed vs unsigned · I should be studying</title>
+<meta name="description" content="Signed and unsigned overflow, animated: flip bits, watch the number wheel wrap around, see the carries and the C, V, N, Z flags, then practise.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600&family=Nunito:wght@400;600;700&family=Caveat:wght@600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* VOICE: warm, self-aware tutor; overflow is the sneaky bug that wraps around silently.
+   IDEA: a clock face / odometer for bits: the same wheel read two ways, with two different "wrap" lines.
+   PICTURE: the number wheel, outer ring unsigned, inner ring signed, with walks that cross (or don't cross) each wrap line.
+   COLOUR and TYPE: ink blue, butter, coral, sage on dot-grid paper. Blue = unsigned, coral = signed. Sora + Nunito + Caveat + JetBrains Mono.
+   LAYOUT: nav, title + key idea, bit inputs, wheel + column adder + flags, rules, practice quiz, checklist. */
+:root{color-scheme:light dark;--bg:light-dark(#f5f8fc,#0f1830);--dotc:light-dark(#d3dceb,#223156);--ink:light-dark(#1f3358,#e9eefb);--sub:light-dark(#53627f,#aab6d3);--mute:light-dark(#76839c,#7f8cab);--card:light-dark(#ffffff,#16224a);--line:light-dark(#dfe6f1,#2a3a68);--blue:light-dark(#2f5597,#7aa2f7);--bluebg:light-dark(#dce7fb,#1f3170);--butter:#ffd166;--glow:light-dark(#fff4d6,#3a3214);--coral:light-dark(#d9483f,#ff8a80);--coralbg:light-dark(#fde3e1,#4a1f2a);--sage:light-dark(#3f8a55,#8fd3a3);--sagebg:light-dark(#e0f1e5,#173a2a);--wall:light-dark(#e6eefa,#16234a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:17px/1.6 Nunito,system-ui,sans-serif;overflow-x:clip;background-color:var(--bg);background-image:radial-gradient(var(--dotc) 1.2px,transparent 1.3px);background-size:22px 22px}
+h1,h2,h3{font-family:Sora,Nunito,sans-serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(26px,3.2vw,36px);margin-bottom:8px}
+.wrap{max-width:1200px;margin:0 auto}.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.hand{font-family:Caveat,cursive;font-weight:600}.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.lead{color:var(--sub);max-width:66ch;margin:0 0 24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;padding:0 16px;border-radius:999px;font:700 15px Nunito,sans-serif;cursor:pointer;border:2px solid var(--ink);color:var(--ink);background:transparent}
+.btn.fill{background:var(--ink);color:var(--bg)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--coral);outline-offset:3px}
+.u{color:var(--blue)}.s{color:var(--coral)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:18px;padding-bottom:0}
+.logo{display:flex;align-items:center;gap:10px;font:600 19px Sora,sans-serif;color:var(--ink);text-decoration:none}
+.logo i{width:34px;height:34px;border-radius:10px;background:var(--butter);display:grid;place-items:center;font-style:normal;color:#1f3358;transform:rotate(-6deg)}
+.crumb{font-weight:700;color:var(--sub);font-size:15px}
+.crumb a{color:var(--sub);text-decoration:none;display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
+.head{display:grid;gap:24px;grid-template-columns:minmax(0,1fr);align-items:center;padding-top:clamp(18px,3vw,30px);padding-bottom:8px}
+@media(min-width:900px){.head{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+.head h1{font-size:clamp(34px,5vw,52px)}
+.head h1 span{position:relative;white-space:nowrap}
+.head h1 span::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.06em;height:.3em;background:var(--butter);opacity:.7;z-index:-1;border-radius:4px;transform:rotate(-1deg)}
+.aside{font-size:clamp(24px,3vw,30px);color:var(--coral);margin:4px 0 0;transform:rotate(-1.5deg);transform-origin:left}
+.head p.l{color:var(--sub);font-size:18px;max-width:54ch;margin:14px 0 0}
+.key{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px 22px;position:relative}
+.key::before{content:"";position:absolute;top:-11px;left:30px;width:86px;height:24px;background:var(--butter);opacity:.85;transform:rotate(-3deg);border-radius:3px}
+.key h3{font-size:17px;margin-bottom:10px}
+.key table{width:100%;border-collapse:collapse;font-size:15px}
+.key td{padding:6px 8px;border-bottom:1px solid var(--line)}
+.key td:first-child{font-weight:700}
+.key p{margin:12px 0 0;font-size:15px;color:var(--sub)}
+</style>
+<nav class="band wrap" aria-label="Main">
+  <a class="logo" href="../../"><i aria-hidden="true">✎</i>i should be studying</a>
+  <div class="crumb"><a href="../../">Home</a> / <a href="../">Digital arithmetic</a> / <span>Overflow</span></div>
+</nav>
+<header class="band wrap head">
+  <div>
+    <h1>Overflow: signed <span>vs unsigned</span></h1>
+    <p class="aside hand">(when numbers wrap around and nobody tells you)</p>
+    <p class="l">The adder doesn't know whether your bits mean an unsigned or a signed number. It produces the same bits either way. Overflow is what happens when the real answer doesn't fit, and the rule for spotting it depends on which meaning you had in mind.</p>
+  </div>
+  <div class="key">
+    <h3 id="kT">Same 4 bits, two meanings</h3>
+    <table><tbody id="kB"></tbody></table>
+    <p>Overflow means the true result falls outside the range, so the stored bits wrap around to the wrong value.</p>
+  </div>
+</header>
+
+<style>
+.inputs{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);background:var(--card);border:1px solid var(--line);border-radius:22px;padding:clamp(14px,2.4vw,22px);margin-bottom:20px}
+@media(min-width:900px){.inputs{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr)}}
+.opts{display:flex;flex-direction:column;gap:12px}
+.seg{display:inline-flex;gap:4px;background:var(--wall);padding:4px;border-radius:999px;width:fit-content}
+.seg button{min-height:40px;padding:0 16px;border:0;border-radius:999px;background:transparent;color:var(--sub);font:700 14px Nunito,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(20,40,80,.15)}
+.lbl{font-size:13px;font-weight:700;color:var(--sub);margin-bottom:4px}
+.opts select{height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:700 14px Nunito,sans-serif;padding:0 10px}
+.num h3{font-size:16px;margin-bottom:6px}
+.bits{display:flex;gap:4px;flex-wrap:wrap}
+.bits button{width:40px;height:44px;border-radius:9px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:500 19px "JetBrains Mono",monospace;cursor:pointer}
+.bits button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bits.w8 button{width:32px;height:40px;font-size:16px}
+.vals{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:15px;font-weight:700}
+.hint2{font-size:13px;color:var(--mute);margin-top:4px}
+</style>
+<main>
+<section class="band wrap" style="padding-top:10px" aria-label="Overflow explorer">
+  <div class="inputs">
+    <div class="opts">
+      <div><div class="lbl">Bit width</div><div class="seg" id="wSeg"><button data-w="4" aria-pressed="true">4 bits</button><button data-w="8" aria-pressed="false">8 bits</button></div></div>
+      <div><div class="lbl">Operation</div><div class="seg" id="oSeg"><button data-o="add" aria-pressed="true">A + B</button><button data-o="sub" aria-pressed="false">A − B</button></div></div>
+      <div><div class="lbl">Try a case</div><select id="pre" aria-label="Example cases"><option value="">Choose…</option><option value="4,add,1100,0110">Unsigned overflow only</option><option value="4,add,0110,0011">Signed overflow only</option><option value="4,add,1000,1000">Both overflow</option><option value="4,add,0011,0010">Neither</option><option value="4,add,0011,1111">No signed overflow, unsigned yes</option><option value="4,sub,0011,0101">Subtract: unsigned borrow</option><option value="4,sub,1000,0001">Subtract: signed overflow</option></select></div>
+    </div>
+    <div class="num"><h3>A</h3><div class="bits" id="aBits"></div><div class="vals"><span class="u" id="aU"></span><span class="s" id="aS"></span></div></div>
+    <div class="num"><h3>B</h3><div class="bits" id="bBits"></div><div class="vals"><span class="u" id="bU"></span><span class="s" id="bS"></span></div><div class="hint2">Click a bit to flip it.</div></div>
+  </div>
+
+<style>
+.board{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.board{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:clamp(14px,2.4vw,22px)}
+.wheel svg{display:block;width:100%;max-width:440px;height:auto;margin:0 auto}
+.wleg{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;font-size:13px;font-weight:700;color:var(--sub);margin-top:6px}
+.wleg span{display:inline-flex;align-items:center;gap:6px}
+.wleg i{width:18px;height:4px;border-radius:2px;display:inline-block}
+.meta{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14px;color:var(--sub);margin-bottom:10px;font-weight:700}
+.pill{padding:4px 12px;border-radius:999px;background:var(--wall);color:var(--ink)}
+.cols{display:grid;justify-content:start;gap:2px 0;font:500 18px "JetBrains Mono",monospace;overflow-x:auto;padding-bottom:4px}
+.cols .k{font:700 13px Nunito,sans-serif;color:var(--sub);padding-right:12px;align-self:center;white-space:nowrap}
+.cols span.c{width:34px;height:34px;display:grid;place-items:center;border-radius:7px}
+.cols .cy{font-size:13px;color:var(--coral);height:22px}
+.cols .now{background:var(--glow);outline:2px solid var(--butter)}
+.cols .msb{box-shadow:inset 0 0 0 1.5px var(--line)}
+.cols span.res{border-top:2px solid var(--ink);border-radius:0}
+.cols .out{color:var(--blue);font-weight:700}
+@media(max-width:600px){.cols span.c{width:28px;height:30px;font-size:15px}}
+.flags{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
+.flag{border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;text-align:center}
+.flag b{display:block;font:600 22px Sora,sans-serif}
+.flag span{font-size:12px;color:var(--sub);font-weight:700}
+.flag.on{background:var(--glow);border-color:var(--butter)}
+.flag.hide b{opacity:.15}
+.verd{display:grid;gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:520px){.verd{grid-template-columns:minmax(0,1fr)}}
+.vc{border-radius:14px;padding:12px 14px;border:1.5px solid var(--line);transition:background .3s}
+.vc h3{font-size:15px;margin-bottom:4px}
+.vc p{margin:0;font-size:14.5px;color:var(--sub)}
+.vc .big{font:600 19px Sora,sans-serif;margin:2px 0 4px;color:var(--ink)}
+.vc.bad{background:var(--coralbg);border-color:var(--coral)}.vc.ok{background:var(--sagebg);border-color:var(--sage)}
+.vc.hide{opacity:.35}
+.cap{font-size:17px;line-height:1.6;min-height:84px;margin:14px 0 12px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctl select{height:44px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:700 14px Nunito,sans-serif;padding:0 10px}
+.keys{font-size:13px;color:var(--mute);margin-left:auto}
+@media(max-width:600px){.keys{display:none}}
+</style>
+  <div class="board">
+    <div class="panel wheel">
+      <svg id="wheel" viewBox="0 0 400 400" role="img" aria-labelledby="whT"><title id="whT">Number wheel: outer ring unsigned values, middle ring bit patterns, inner ring signed values</title></svg>
+      <div class="wleg"><span><i style="background:var(--blue)"></i>unsigned wrap line</span><span><i style="background:var(--coral)"></i>signed wrap line</span></div>
+    </div>
+    <div class="panel">
+      <div class="meta"><span class="pill" id="ph">Setup</span><span id="prog"></span></div>
+      <div class="cols" id="cols"></div>
+      <div class="flags" id="flags"></div>
+      <div class="verd"><div class="vc hide" id="vU"></div><div class="vc hide" id="vS"></div></div>
+      <p class="cap" id="cap" aria-live="polite"></p>
+      <div class="ctl">
+        <button class="btn" id="bReset" aria-label="Reset">↺</button>
+        <button class="btn" id="bPrev" aria-label="Previous step">◀</button>
+        <button class="btn fill" id="bPlay">▶ Play</button>
+        <button class="btn" id="bNext" aria-label="Next step">▶</button>
+        <select id="spd" aria-label="Speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+        <span class="keys">← → step · space plays</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.rules{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.note{background:#ffe8a3;color:#3a2f12;border-radius:6px 6px 20px 6px;padding:22px 22px 20px;transform:rotate(.5deg)}
+.note:nth-child(2){background:#f9d3cf;color:#4a1a17;transform:rotate(-.5deg)}
+.note:nth-child(3){background:#d7ecdc;color:#173a24;transform:rotate(.4deg)}
+.note h3{font-size:18px;margin-bottom:6px;color:inherit}.note p{margin:0 0 8px;font-size:16px}
+.note .m{font-family:"JetBrains Mono",monospace;font-size:15px;display:block;margin:6px 0;font-weight:500}
+.tcard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(12px,2vw,22px);margin-top:20px;overflow-x:auto}
+table.sg{width:100%;border-collapse:collapse;font-size:15px}
+.sg th{text-align:left;font-weight:700;color:var(--mute);font-size:13px;border-bottom:2px solid var(--ink);padding:8px 10px}
+.sg td{padding:9px 10px;border-bottom:1px solid var(--line)}
+</style>
+<section class="band wrap">
+  <h2>The rules</h2>
+  <p class="lead">The bits are the same either way. You just ask a different question depending on how you read them.</p>
+  <div class="rules">
+    <div class="note"><h3>Unsigned overflow</h3><p>Adding: overflow if there's a carry out of the top bit.</p><span class="m">C = 1 → overflow</span><p>Subtracting (A + B̄ + 1): overflow (a borrow) if there's no carry out, which means A &lt; B.</p><span class="m">C = 0 → borrow</span><p style="margin:0;font-size:14px">Note: x86 stores the borrow itself in its carry flag; ARM stores "no borrow". Same idea, flipped bit.</p></div>
+    <div class="note"><h3>Signed overflow</h3><p>Overflow if the carry into the sign bit differs from the carry out of it.</p><span class="m">V = Cin(MSB) ⊕ Cout</span><p style="margin:0">Same thing, in plain words: adding two numbers with the same sign gave a result with the other sign.</p></div>
+    <div class="note"><h3>On the wheel</h3><p>Adding walks around the wheel. Unsigned overflow means walking across the blue line (between the biggest value and 0). Signed overflow means walking across the coral line (between the biggest positive and the most negative).</p><p style="margin:0">Same start, same finish, but the walk can differ, because a signed negative B walks the other way.</p></div>
+  </div>
+  <div class="tcard"><table class="sg"><thead><tr><th>Signed A + B</th><th>Can it overflow?</th><th>Overflow shows up as</th></tr></thead><tbody>
+    <tr><td>positive + positive</td><td>Yes</td><td>a negative result (sign bit 1)</td></tr>
+    <tr><td>negative + negative</td><td>Yes</td><td>a positive result (sign bit 0)</td></tr>
+    <tr><td>positive + negative</td><td>Never</td><td>the result always lies between them</td></tr>
+    <tr><td>A − B</td><td>Same as A + (−B)</td><td>check the signs of A and −B, not B</td></tr>
+  </tbody></table></div>
+</section>
+
+<style>
+.quiz{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:clamp(16px,2.6vw,28px);display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.quiz{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.qq{font:500 clamp(22px,3vw,30px)/1.5 "JetBrains Mono",monospace}
+.qq small{display:block;font:700 14px Nunito,sans-serif;color:var(--sub)}
+.ask{display:grid;gap:12px}
+.ask .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ask .row b{min-width:150px;font-size:15px}
+.ask .seg button{min-width:84px}
+.qerr{color:var(--coral);font-weight:700;font-size:14px;min-height:20px}
+.fb{border-radius:14px;padding:12px 14px;font-size:15px;display:none}
+.fb.ok{display:block;background:var(--sagebg)}.fb.bad{display:block;background:var(--coralbg)}
+.score{font-weight:700;color:var(--sub)}
+</style>
+<section class="band wrap" style="padding-top:0" id="practice">
+  <h2>Practice: overflow or not?</h2>
+  <p class="lead">4-bit questions. Decide for both readings, then check. Doing a few of these before an exam is the best kind of procrastination.</p>
+  <div class="quiz">
+    <div><div class="qq" id="qq"></div><p class="score" id="score">Score: 0 / 0</p></div>
+    <div class="ask">
+      <div class="row"><b class="u">Unsigned overflow?</b><div class="seg" data-q="u"><button data-a="1" aria-pressed="false">Yes</button><button data-a="0" aria-pressed="false">No</button></div></div>
+      <div class="row"><b class="s">Signed overflow?</b><div class="seg" data-q="s"><button data-a="1" aria-pressed="false">Yes</button><button data-a="0" aria-pressed="false">No</button></div></div>
+      <div class="qerr" id="qerr" role="alert"></div>
+      <div class="row"><button class="btn fill" id="qCheck">Check</button><button class="btn" id="qNext">Next question</button><button class="btn" id="qShow">Show it above</button></div>
+      <div class="fb" id="fb"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.chk{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.card{border:1px solid var(--line);border-radius:16px;padding:18px 20px;background:var(--card)}
+.card h3{font-size:18px;margin-bottom:10px}
+.card ol{margin:0;padding-left:20px}.card li{margin-bottom:8px}.card li::marker{color:var(--coral);font-weight:700}
+</style>
+<section class="band wrap">
+  <h2>Questions to ask yourself</h2>
+  <div class="chk" style="margin-top:18px">
+    <div class="card"><h3>Before adding</h3><ol>
+      <li>How many bits? That sets both ranges.</li>
+      <li>Am I reading these as unsigned, signed, or both?</li>
+      <li>For subtraction: did I invert B and add 1 (set the carry-in to 1)?</li></ol></div>
+    <div class="card"><h3>During the addition</h3><ol>
+      <li>What's the carry into the top bit?</li>
+      <li>What's the carry out of the top bit?</li>
+      <li>Did I keep only n bits of the result?</li></ol></div>
+    <div class="card"><h3>Deciding overflow</h3><ol>
+      <li>Unsigned add: is C = 1? Unsigned subtract: is C = 0?</li>
+      <li>Signed: do the two top carries differ (V = 1)?</li>
+      <li>Sanity check: is the true result outside the range?</li></ol></div>
+  </div>
+</section>
+</main>
+
+<footer class="band wrap" style="padding-top:10px;padding-bottom:36px;text-align:center">
+  <a href="../" style="color:var(--sub);font-weight:700;text-decoration:none;display:inline-flex;min-height:44px;align-items:center">← Back to Digital arithmetic</a>
+  <div class="hand" style="font-size:24px;color:var(--sub)">your brain didn't overflow. nice ♥</div>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+let n=4,op='add',A=12,B=6,frames=[],cur=0,playing=false,timer=null,speed=1,raf=0;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const T=()=>600/speed;
+const mask=()=>(1<<n)-1,half=()=>1<<(n-1);
+const sv=v=>v>=half()?v-(1<<n):v;
+const bs=v=>v.toString(2).padStart(n,'0');
+const sg=v=>v<0?'−'+(-v):String(v);
+
+function compute(){const m=mask(),Bp=op==='add'?B:(~B)&m,cin=op==='add'?0:1;const c=[cin],s=[];
+for(let i=0;i<n;i++){const t=((A>>i)&1)+((Bp>>i)&1)+c[i];s[i]=t&1;c[i+1]=t>>1}
+const R=(A+Bp+cin)&m,Cout=c[n],Cmsb=c[n-1],V=Cout^Cmsb;
+const tu=op==='add'?A+B:A-B,ts=op==='add'?sv(A)+sv(B):sv(A)-sv(B);
+const uo=op==='add'?Cout===1:Cout===0;
+return{Bp,cin,c,s,R,Cout,Cmsb,V,N:(R>>(n-1))&1,Z:R===0?1:0,tu,ts,uo,so:V===1}}
+
+function build(){const r=compute(),f=[],o=op==='add'?'+':'−';
+f.push({st:'setup',k:-1,r,cap:`A = ${bs(A)} and B = ${bs(B)}. Read as unsigned, that's ${A} ${o} ${B}. Read as signed, it's ${sg(sv(A))} ${o} ${sg(sv(B))}. The adder only sees the bits.`});
+if(op==='sub')f.push({st:'prep',k:-1,r,cap:`Subtraction is done as A + (−B). The circuit inverts B (${bs(B)} → ${bs((~B)&mask())}) and sets the carry-in to 1, which adds the 1 of the two's complement.`});
+for(let i=0;i<n;i++){const a=(A>>i)&1,b=(r.Bp>>i)&1,ci=r.c[i];
+f.push({st:'col',k:i,r,cap:`Column ${i}${i===n-1?' (the sign bit)':''}: ${a} + ${b} + carry ${ci} = ${a+b+ci}, so write ${r.s[i]} and carry ${r.c[i+1]}.${i===n-1?` The carry into this column was ${r.Cmsb}, and the carry out is ${r.Cout}.`:''}`})}
+f.push({st:'walkU',k:n,r,cap:op==='add'?`Unsigned view: start at ${A} and walk ${B} steps clockwise. ${r.uo?`You cross the blue line between ${mask()} and 0, so the answer wrapped: unsigned overflow.`:`You never cross the blue line, so the unsigned answer ${r.R} is right.`}`:`Unsigned view: start at ${A} and walk ${B} steps anticlockwise. ${r.uo?`You cross the blue line below 0, so it wrapped: unsigned overflow (a borrow).`:`You never cross the blue line, so ${r.R} is right.`}`});
+const bsv=op==='add'?sv(B):-sv(B),dir=bsv>=0?'clockwise':'anticlockwise';
+f.push({st:'walkS',k:n,r,cap:`Signed view: start at ${sg(sv(A))} and walk ${Math.abs(bsv)} steps ${dir} (${op==='add'?'B':'−B'} = ${sg(bsv)}). ${r.so?`You cross the coral line between ${half()-1} and −${half()}: signed overflow.`:`You never cross the coral line, so the signed answer ${sg(sv(r.R))} is right.`}`});
+f.push({st:'flags',k:n,r,cap:`The flags: C = carry out = ${r.Cout}. V = carry into the sign bit ⊕ carry out = ${r.Cmsb} ⊕ ${r.Cout} = ${r.V}. N = sign bit of the result = ${r.N}. Z = ${r.Z} (${r.Z?'the result is zero':'the result isn\'t zero'}).`});
+f.push({st:'verdict',k:n,r,cap:`Verdict: unsigned ${r.uo?'overflowed':'is fine'}, signed ${r.so?'overflowed':'is fine'}. ${r.uo!==r.so?'Same bits, different answers. That\'s why CPUs keep separate C and V flags.':r.uo?'Both readings went wrong here.':'Both readings are correct.'}`});
+return f}
+
+function key(){$('kT').textContent=`Same ${n} bits, two meanings`;
+$('kB').innerHTML=`<tr><td class="u">Unsigned</td><td>0 to ${mask()}</td><td class="mono">${'0'.repeat(n)} … ${'1'.repeat(n)}</td></tr><tr><td class="s">Signed (two's complement)</td><td>−${half()} to ${half()-1}</td><td class="mono">1${'0'.repeat(n-1)} … 0${'1'.repeat(n-1)}</td></tr>`}
+
+function bitButtons(){const mk=(id,get,set)=>{const el=$(id);el.className='bits'+(n===8?' w8':'');el.innerHTML=Array.from({length:n},(_,i)=>{const p=n-1-i;return`<button data-p="${p}" aria-pressed="${(get()>>p)&1?'true':'false'}" aria-label="Bit ${p}">${(get()>>p)&1}</button>`}).join('');
+el.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{set(get()^(1<<+b.dataset.p));refresh()}))};
+mk('aBits',()=>A,v=>A=v);mk('bBits',()=>B,v=>B=v);
+$('aU').textContent=`unsigned ${A}`;$('aS').textContent=`signed ${sg(sv(A))}`;$('bU').textContent=`unsigned ${B}`;$('bS').textContent=`signed ${sg(sv(B))}`}
+
+const C=200,RT=150;
+const pt=(k,r)=>{const t=k/(1<<n)*2*Math.PI;return[C+r*Math.sin(t),C-r*Math.cos(t)]};
+function wheelBase(){const N2=1<<n;let h='';
+h+=`<circle cx="${C}" cy="${C}" r="${RT}" fill="none" stroke="var(--line)" stroke-width="14"/>`;
+for(let k=0;k<N2;k++){const[x1,y1]=pt(k,RT-7),[x2,y2]=pt(k,RT+7);h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--mute)" stroke-width="${n===4?1.5:.6}" opacity=".6"/>`;
+const lab=n===4||k%32===0;if(lab){const[ux,uy]=pt(k,RT+26);h+=`<text x="${ux}" y="${uy}" text-anchor="middle" dominant-baseline="central" font-size="${n===4?14:11}" font-weight="700" fill="var(--blue)" font-family="Nunito,sans-serif">${k}</text>`;
+if(n===4){const[bx,by]=pt(k,RT-30);h+=`<text x="${bx}" y="${by}" text-anchor="middle" dominant-baseline="central" font-size="10.5" fill="var(--sub)" font-family="JetBrains Mono,monospace">${bs(k)}</text>`}
+const[sx,sy]=pt(k,n===4?RT-62:RT-30);h+=`<text x="${sx}" y="${sy}" text-anchor="middle" dominant-baseline="central" font-size="${n===4?14:11}" font-weight="700" fill="var(--coral)" font-family="Nunito,sans-serif">${sg(sv(k))}</text>`}}
+const line=(k,col,id)=>{const[x1,y1]=pt(k-.5,RT-24),[x2,y2]=pt(k-.5,RT+22);return`<line id="${id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="5" stroke-linecap="round"/>`};
+h+=line(0,'var(--blue)','lnU')+line(half(),'var(--coral)','lnS');
+h+=`<path id="arcW" fill="none" stroke-width="7" stroke-linecap="round" opacity=".75"/>`;
+h+=`<circle id="mA" r="9" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/><circle id="mR" r="9" fill="var(--butter)" stroke="var(--ink)" stroke-width="2" opacity="0"/><circle id="mP" r="7" fill="var(--ink)" opacity="0"/>`;
+h+=`<text id="cT" x="${C}" y="${C-8}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)" font-family="Sora,sans-serif"></text><text id="cS" x="${C}" y="${C+14}" text-anchor="middle" font-size="12.5" fill="var(--sub)" font-family="Nunito,sans-serif"></text>`;
+$('wheel').innerHTML=`<title id="whT">Number wheel: outer ring unsigned values, ${n===4?'middle ring bit patterns, ':''}inner ring signed values</title>`+h}
+function arcPath(k0,steps){if(steps===0)return'';const N2=1<<n,dir=steps>0?1:0;const[x0,y0]=pt(k0,RT),[x1,y1]=pt(k0+steps,RT);const large=Math.abs(steps)>N2/2?1:0;return`M${x0} ${y0} A${RT} ${RT} 0 ${large} ${dir} ${x1} ${y1}`}
+function wheelState(f,anim){cancelAnimationFrame(raf);const r=f.r;const[ax,ay]=pt(A,RT);$('mA').setAttribute('cx',ax);$('mA').setAttribute('cy',ay);
+const arc=$('arcW'),mP=$('mP'),mR=$('mR');arc.setAttribute('d','');mP.setAttribute('opacity',0);mR.setAttribute('opacity',0);
+$('lnU').setAttribute('stroke-width',5);$('lnS').setAttribute('stroke-width',5);
+let steps=0,col='',title=`A = ${A}`,subt=`signed ${sg(sv(A))}`;
+if(f.st==='walkU'){steps=op==='add'?B:-B;col='var(--blue)';title='unsigned walk';subt=`${op==='add'?'+':'−'}${B} steps`}
+else if(f.st==='walkS'){steps=op==='add'?sv(B):-sv(B);col='var(--coral)';title='signed walk';subt=`${steps>=0?'+':'−'}${Math.abs(steps)} steps`}
+else if(f.st==='flags'||f.st==='verdict'){const[rx,ry]=pt(r.R,RT);mR.setAttribute('cx',rx);mR.setAttribute('cy',ry);mR.setAttribute('opacity',1);title=`result ${bs(r.R)}`;subt=`unsigned ${r.R} · signed ${sg(sv(r.R))}`}
+$('cT').textContent=title;$('cS').textContent=subt;
+if(!steps){if(f.st==='walkU'||f.st==='walkS'){const[rx,ry]=pt(r.R,RT);mR.setAttribute('cx',rx);mR.setAttribute('cy',ry);mR.setAttribute('opacity',1)}return}
+arc.setAttribute('stroke',col);const crossed=f.st==='walkU'?r.uo:r.so,ln=f.st==='walkU'?$('lnU'):$('lnS');
+const finish=()=>{const[rx,ry]=pt(r.R,RT);mR.setAttribute('cx',rx);mR.setAttribute('cy',ry);mR.setAttribute('opacity',1);mP.setAttribute('opacity',0);if(crossed)ln.setAttribute('stroke-width',9)};
+if(!anim||reduce){arc.setAttribute('d',arcPath(A,steps));finish();return}
+const t0=performance.now(),du=Math.min(2600,T()*.18*Math.abs(steps)+T()*1.2);
+const go=now=>{const p=Math.min(1,(now-t0)/du),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2,s=steps*e;arc.setAttribute('d',arcPath(A,s));const[px,py]=pt(A+s,RT);mP.setAttribute('cx',px);mP.setAttribute('cy',py);mP.setAttribute('opacity',1);if(p<1)raf=requestAnimationFrame(go);else finish()};raf=requestAnimationFrame(go)}
+
+function colsView(f){const r=f.r,k=f.k;let h='';const cell=(txt,cls)=>`<span class="c ${cls||''}">${txt}</span>`;
+h+=`<span class="k">carry</span>`+cell(k>=n-1?`<span class="cy out">${r.Cout}</span>`:'','')+Array.from({length:n},(_,i)=>{const p=n-1-i;return cell(p<=k+1?`<span class="cy">${r.c[p]}</span>`:'',p===k?'now':'')}).join('');
+h+=`<span class="k">A</span>`+cell('')+Array.from({length:n},(_,i)=>{const p=n-1-i;return cell((A>>p)&1,(p===k?'now ':'')+(p===n-1?'msb':''))}).join('');
+h+=`<span class="k">${op==='add'?'+ B':'+ B̄'}</span>`+cell('')+Array.from({length:n},(_,i)=>{const p=n-1-i;return cell(f.st==='setup'&&op==='sub'?(B>>p)&1:(r.Bp>>p)&1,(p===k?'now ':'')+(p===n-1?'msb':''))}).join('');
+h+=`<span class="k">result</span>`+cell(k>=n-1?`<span class="out">${r.Cout}</span>`:'','res')+Array.from({length:n},(_,i)=>{const p=n-1-i;return cell(p<=k?r.s[p]:'',(p===k?'now ':'')+'res')}).join('');
+const el=$('cols');el.style.gridTemplateColumns=`auto repeat(${n+1},auto)`;el.innerHTML=h}
+
+function flagsView(f){const r=f.r,show=f.st==='flags'||f.st==='verdict';const fl=[['C','carry out',r.Cout],['V','signed overflow',r.V],['N','negative',r.N],['Z','zero',r.Z]];
+$('flags').innerHTML=fl.map(([k,l,v])=>`<div class="flag ${show?(v?'on':''):'hide'}"><b>${k} = ${show?v:'?'}</b><span>${l}</span></div>`).join('');
+const vis=f.st==='verdict',o=op==='add'?'+':'−';
+const vu=$('vU'),vs=$('vS');vu.className='vc '+(vis?(r.uo?'bad':'ok'):'hide');vs.className='vc '+(vis?(r.so?'bad':'ok'):'hide');
+vu.innerHTML=`<h3 class="u">Unsigned</h3><div class="big">${A} ${o} ${B} = ${r.tu}</div><p>${vis?(r.uo?`Doesn't fit in 0…${mask()}. Stored as ${r.R}: overflow.`:`Fits. Stored as ${r.R}. ✓`):'…'}</p>`;
+vs.innerHTML=`<h3 class="s">Signed</h3><div class="big">${sg(sv(A))} ${o} ${sg(sv(B))} = ${sg(r.ts)}</div><p>${vis?(r.so?`Doesn't fit in −${half()}…${half()-1}. Stored as ${sg(sv(r.R))}: overflow.`:`Fits. Stored as ${sg(sv(r.R))}. ✓`):'…'}</p>`}
+
+const PH={setup:'Setup',prep:'Invert B',col:'Adding',walkU:'Unsigned walk',walkS:'Signed walk',flags:'Flags',verdict:'Verdict'};
+function render(anim){const f=frames[cur];colsView(f);flagsView(f);wheelState(f,anim);$('cap').textContent=f.cap;
+$('ph').textContent=f.st==='col'?`Column ${f.k}`:PH[f.st];$('prog').textContent=`step ${cur+1} of ${frames.length}`}
+function go(i,anim){cur=Math.max(0,Math.min(frames.length-1,i));clearTimeout(timer);render(anim);
+if(playing){const f=frames[cur],extra=f.st==='walkU'||f.st==='walkS'?2600/speed:0;timer=setTimeout(()=>{if(cur<frames.length-1)go(cur+1,true);else{playing=false;pb()}},extra+1500/speed)}}
+function pb(){$('bPlay').textContent=playing?'❚❚ Pause':'▶ Play'}
+function stop(){playing=false;pb();clearTimeout(timer)}
+function refresh(){stop();key();bitButtons();wheelBase();frames=build();go(0,false);
+try{localStorage.setItem('ovf',JSON.stringify({n,op,A,B}))}catch(_){}}
+function setSeg(id,attr,val){document.querySelectorAll(`#${id} button`).forEach(b=>b.setAttribute('aria-pressed',b.dataset[attr]===String(val)))}
+document.querySelectorAll('#wSeg button').forEach(b=>b.addEventListener('click',()=>{const w=+b.dataset.w;if(w===n)return;
+if(w===8){A=sv(A)&255;B=sv(B)&255}else{A=Math.max(-8,Math.min(7,sv(A)))&15;B=Math.max(-8,Math.min(7,sv(B)))&15}n=w;setSeg('wSeg','w',n);refresh()}));
+document.querySelectorAll('#oSeg button').forEach(b=>b.addEventListener('click',()=>{op=b.dataset.o;setSeg('oSeg','o',op);refresh()}));
+$('pre').addEventListener('change',e=>{if(!e.target.value)return;const[w,o,a,bb]=e.target.value.split(',');n=+w;op=o;A=parseInt(a,2);B=parseInt(bb,2);setSeg('wSeg','w',n);setSeg('oSeg','o',op);e.target.value='';refresh()});
+$('bNext').onclick=()=>{if(cur<frames.length-1)go(cur+1,true)};
+$('bPrev').onclick=()=>{stop();go(cur-1,false)};
+$('bReset').onclick=()=>{stop();go(0,false)};
+$('bPlay').onclick=()=>{if(playing){stop();return}playing=true;pb();if(cur>=frames.length-1)go(0,false);else go(cur+1,true)};
+$('spd').onchange=e=>{speed=+e.target.value};
+document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName))return;
+if(e.key==='ArrowRight'){e.preventDefault();$('bNext').click()}else if(e.key==='ArrowLeft'){e.preventDefault();$('bPrev').click()}else if(e.key===' '){e.preventDefault();$('bPlay').click()}});
+
+let Q=null,ans={u:null,s:null},right=0,total=0,checked=false;
+function newQ(){const a=Math.floor(Math.random()*16),b=Math.floor(Math.random()*16),o=Math.random()<.65?'add':'sub';
+const tu=o==='add'?a+b:a-b,ts=o==='add'?sv4(a)+sv4(b):sv4(a)-sv4(b),R=(o==='add'?a+b:a-b)&15;
+Q={a,b,o,uo:tu<0||tu>15,so:ts<-8||ts>7,tu,ts,R};ans={u:null,s:null};checked=false;
+$('qq').innerHTML=`<small>4-bit ${o==='add'?'addition':'subtraction'}</small>${a.toString(2).padStart(4,'0')}<br>${o==='add'?'+':'−'} ${b.toString(2).padStart(4,'0')}`;
+document.querySelectorAll('.ask .seg button').forEach(x=>x.setAttribute('aria-pressed','false'));$('fb').className='fb';$('fb').textContent='';$('qerr').textContent=''}
+const sv4=v=>v>=8?v-16:v;
+document.querySelectorAll('.ask .seg').forEach(sgEl=>sgEl.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ans[sgEl.dataset.q]=b.dataset.a==='1';sgEl.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('qerr').textContent=''})));
+$('qCheck').addEventListener('click',()=>{if(ans.u===null||ans.s===null){$('qerr').textContent='Pick an answer for both questions first.';return}
+const ok=ans.u===Q.uo&&ans.s===Q.so;if(!checked){total++;if(ok)right++;checked=true}$('score').textContent=`Score: ${right} / ${total}`;
+const o=Q.o==='add'?'+':'−';$('fb').className='fb '+(ok?'ok':'bad');
+$('fb').innerHTML=`${ok?'<b>Correct!</b>':'<b>Not quite.</b>'} Unsigned: ${Q.a} ${o} ${Q.b} = ${Q.tu}, ${Q.uo?'outside 0…15, so <b>overflow</b>':'fits'}. Signed: ${sg(sv4(Q.a))} ${o} ${sg(sv4(Q.b))} = ${sg(Q.ts)}, ${Q.so?'outside −8…7, so <b>overflow</b>':'fits'}. Stored bits: ${Q.R.toString(2).padStart(4,'0')}.`});
+$('qNext').addEventListener('click',newQ);
+$('qShow').addEventListener('click',()=>{n=4;op=Q.o;A=Q.a;B=Q.b;setSeg('wSeg','w',4);setSeg('oSeg','o',op);refresh();document.querySelector('.board').scrollIntoView({behavior:'smooth',block:'start'})});
+
+try{const s=JSON.parse(localStorage.getItem('ovf')||'null');if(s&&(s.n===4||s.n===8)){n=s.n;op=s.op==='sub'?'sub':'add';A=s.A&((1<<n)-1);B=s.B&((1<<n)-1);setSeg('wSeg','w',n);setSeg('oSeg','o',op)}}catch(_){}
+refresh();newQ();
+}
+</script>
+</body>
+</html>
