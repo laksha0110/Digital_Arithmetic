@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digit-recurrence division · I should be studying</title>
+<meta name="description" content="Radix-2 SRT digit-recurrence division, animated step by step: shift, pick a digit from -1, 0, 1, and keep the residual in range.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600&family=Nunito:wght@400;600;700&family=Caveat:wght@600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* VOICE: warm, self-aware, patient tutor at a late-night desk.
+   IDEA: a notebook page where the residual hops along a number line between three digit zones.
+   PICTURE: the live number line: 2w lands in a zone, the digit is chosen, and w jumps back inside [-d, d].
+   COLOUR and TYPE: ink blue, butter, coral, sage on dot-grid paper; Sora + Nunito + Caveat + JetBrains Mono.
+   LAYOUT: nav, title card with the recurrence, the animated board with pseudo-code, trace, conversion, comparison, checklist. */
+:root{color-scheme:light dark;--bg:light-dark(#f5f8fc,#0f1830);--dotc:light-dark(#d3dceb,#223156);--ink:light-dark(#1f3358,#e9eefb);--sub:light-dark(#53627f,#aab6d3);--mute:light-dark(#76839c,#7f8cab);--card:light-dark(#ffffff,#16224a);--line:light-dark(#dfe6f1,#2a3a68);--blue:light-dark(#2f5597,#7aa2f7);--bluebg:light-dark(#dce7fb,#1f3170);--butter:#ffd166;--coral:#f2665e;--coralbg:light-dark(#fde3e1,#4a1f2a);--sage:#7fb48f;--sagebg:light-dark(#e0f1e5,#173a2a);--wall:light-dark(#e6eefa,#16234a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:17px/1.6 Nunito,system-ui,sans-serif;overflow-x:clip;background-color:var(--bg);background-image:radial-gradient(var(--dotc) 1.2px,transparent 1.3px);background-size:22px 22px}
+h1,h2,h3{font-family:Sora,Nunito,sans-serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(26px,3.2vw,36px);margin-bottom:8px}
+.wrap{max-width:1180px;margin:0 auto}.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.hand{font-family:Caveat,cursive;font-weight:600}.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.lead{color:var(--sub);max-width:66ch;margin:0 0 24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;padding:0 16px;border-radius:999px;font:700 15px Nunito,sans-serif;cursor:pointer;border:2px solid var(--ink);color:var(--ink);background:transparent}
+.btn.fill{background:var(--ink);color:var(--bg)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--coral);outline-offset:3px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:18px;padding-bottom:0}
+.logo{display:flex;align-items:center;gap:10px;font:600 19px Sora,sans-serif;color:var(--ink);text-decoration:none}
+.logo i{width:34px;height:34px;border-radius:10px;background:var(--butter);display:grid;place-items:center;font-style:normal;color:#1f3358;transform:rotate(-6deg)}
+.crumb{font-weight:700;color:var(--sub);font-size:15px}
+.crumb a{color:var(--sub);text-decoration:none;display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
+.crumb a:hover{color:var(--ink)}
+</style>
+<nav class="band wrap" aria-label="Main">
+  <a class="logo" href="../../"><i aria-hidden="true">✎</i>i should be studying</a>
+  <div class="crumb"><a href="../../">Home</a> / <a href="../">Digital arithmetic</a> / <span>Digit recurrence</span></div>
+</nav>
+
+<style>
+.head{display:grid;gap:24px;grid-template-columns:minmax(0,1fr);align-items:center;padding-top:clamp(18px,3vw,32px);padding-bottom:12px}
+@media(min-width:900px){.head{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+.head h1{font-size:clamp(34px,5vw,52px)}
+.head h1 span{position:relative;white-space:nowrap}
+.head h1 span::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.06em;height:.3em;background:var(--butter);opacity:.7;z-index:-1;border-radius:4px;transform:rotate(-1deg)}
+.aside{font-size:clamp(24px,3vw,30px);color:var(--coral);margin:4px 0 0;transform:rotate(-1.5deg);transform-origin:left}
+.head p.l{color:var(--sub);font-size:18px;max-width:52ch;margin:16px 0 0}
+.formula{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 24px;position:relative}
+.formula::before{content:"";position:absolute;top:-11px;left:30px;width:86px;height:24px;background:#9fd3b1;opacity:.85;transform:rotate(-3deg);border-radius:3px}
+.formula .eq{font:500 clamp(18px,2.4vw,23px) "JetBrains Mono",monospace;margin:6px 0 14px;text-align:center}
+.formula ul{margin:0;padding-left:20px;color:var(--sub);font-size:15px}.formula li{margin-bottom:4px}
+.formula b{color:var(--ink)}
+</style>
+<header class="band wrap head">
+  <div>
+    <h1>Digit-recurrence <span>division</span></h1>
+    <p class="aside hand">(the one where digits can be negative)</p>
+    <p class="l">Radix-2 SRT division produces one quotient digit per step, chosen from −1, 0 and 1. Because 0 is allowed, the digit can be picked by looking at just three bits of the residual. That's why real hardware uses it. Want to see the circuit? Try the <a href="../srt-architecture/" style="color:var(--blue);font-weight:700">interactive SRT architecture</a>.</p>
+  </div>
+  <div class="formula">
+    <div class="eq">w[j+1] = 2·w[j] − q<sub>j+1</sub>·d</div>
+    <ul>
+      <li><b>w</b> is the residual (partial remainder), starting at w[0] = x</li>
+      <li><b>d</b> is the divisor, normalised so ½ ≤ d &lt; 1</li>
+      <li><b>q</b> is the next quotient digit, one of −1, 0, 1</li>
+      <li>Rule: w must always stay between −d and d</li>
+    </ul>
+  </div>
+</header>
+
+<style>
+.inp{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:flex-end;margin-bottom:18px}
+.inp label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:700;color:var(--sub)}
+.bin{display:flex;align-items:center;border:2px solid var(--line);border-radius:12px;background:var(--card);height:46px;padding:0 10px}
+.bin span{font:500 17px "JetBrains Mono",monospace;color:var(--mute)}
+.bin input{border:0;background:transparent;color:var(--ink);font:500 17px "JetBrains Mono",monospace;width:7.2ch;outline:none;padding:0}
+.bin:focus-within{border-color:var(--coral)}
+.inp select{height:46px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:700 15px Nunito,sans-serif;padding:0 10px}
+#err{color:var(--coral);font-weight:700;font-size:15px;margin:-6px 0 12px;min-height:0}
+.board{display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1020px){.board{grid-template-columns:minmax(0,1fr) 330px}}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:clamp(14px,2.4vw,26px)}
+.meta{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:14px;color:var(--sub);margin-bottom:10px;font-weight:700}
+.dots{display:flex;gap:5px}.dot{width:9px;height:9px;border-radius:50%;background:var(--line)}.dot.on{background:var(--coral)}
+.fig{position:relative;height:170px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.qrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 14px}
+.qrow .lb{font-weight:700;color:var(--sub);font-size:14px;margin-right:6px}
+.qd{width:40px;height:42px;border-radius:9px;border:1.5px dashed var(--line);display:grid;place-items:center;font:500 18px "JetBrains Mono",monospace}
+.qd.p{border:1.5px solid var(--blue);background:var(--bluebg);color:var(--blue)}
+.qd.z{border:1.5px solid var(--line);background:var(--wall)}
+.qd.n{border:1.5px solid var(--coral);background:var(--coralbg);color:var(--coral)}
+.ob{text-decoration:overline;text-decoration-thickness:2px}
+.calc{background:var(--wall);border-radius:16px;padding:12px 14px;min-height:150px;transition:background .3s}
+.calc.fix{background:light-dark(#fff3d1,#33290c)}
+.cr{display:grid;grid-template-columns:76px 22px minmax(0,auto) minmax(0,1fr);gap:8px;align-items:center;padding:4px 0}
+.cr .k{font-weight:700;color:var(--sub);font-size:14px}
+.cr .o{font:500 18px "JetBrains Mono",monospace;text-align:center}
+.cr .b{font:500 18px "JetBrains Mono",monospace;letter-spacing:.04em;white-space:nowrap}
+.cr .b i{font-style:normal;border-radius:4px}
+.cr .b i.h{background:var(--butter);color:#1f3358;padding:0 1px}
+.cr .v{color:var(--sub);font-size:15px;padding-left:10px;font-variant-numeric:tabular-nums}
+.cr.rule{border-top:2px solid var(--ink);margin-top:4px;padding-top:8px}
+.neg{color:var(--coral)}
+.cap{font-size:17px;line-height:1.6;min-height:84px;margin:16px 0 12px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctl select{height:44px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:700 14px Nunito,sans-serif;padding:0 10px}
+.keys{font-size:13px;color:var(--mute);margin-left:auto}
+@media(max-width:600px){.cr{grid-template-columns:56px 16px minmax(0,auto) minmax(0,1fr)}.cr .b,.cr .o{font-size:15px}.cr .v{font-size:13px;padding-left:4px}.qd{width:34px;height:38px;font-size:16px}.keys{display:none}}
+.code{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px 16px}
+.code h3{font-size:18px;margin:0 0 10px 6px}
+.code ol{list-style:none;margin:0;padding:0}
+.code li{font:500 13.5px/1.5 "JetBrains Mono",monospace;padding:7px 10px;border-radius:10px;color:var(--sub);border-left:3px solid transparent;transition:background .25s}
+.code li.in{padding-left:26px}
+.code li.on{background:var(--wall);color:var(--ink);border-left-color:var(--coral)}
+.legend{display:grid;gap:7px;margin:16px 6px 0;font-size:13px;color:var(--sub)}
+.legend span{display:flex;align-items:center;gap:8px}
+.sw{width:16px;height:16px;border-radius:5px;flex:none}
+</style>
+<main>
+<section class="band wrap" aria-label="Animated division" style="padding-top:18px">
+  <div class="inp">
+    <label>Dividend x<span class="bin"><span>0.</span><input id="xi" value="101101" maxlength="6" inputmode="numeric" autocomplete="off" aria-label="Dividend bits after the point"></span></label>
+    <label>Divisor d (starts with 1)<span class="bin"><span>0.</span><input id="di" value="111001" maxlength="6" inputmode="numeric" autocomplete="off" aria-label="Divisor bits after the point"></span></label>
+    <label>Or try an example<select id="pre">
+      <option value="">Choose…</option>
+      <option value="101101,111001">Uses 1, 0 and −1</option>
+      <option value="000101,110000">Needs the final correction</option>
+      <option value="100100,110000">Comes out exact</option>
+    </select></label>
+  </div>
+  <div id="err" role="alert"></div>
+  <div class="board">
+    <div class="stage">
+      <div class="meta"><span class="dots" id="dots"></span><span id="prog"></span></div>
+      <div class="fig" id="fig"><svg id="nl" role="img" aria-label="Number line showing the residual and the three digit zones"></svg></div>
+      <div class="qrow"><span class="lb">Quotient digits</span><span class="mono" style="font-size:18px">0.</span><span id="qrow" style="display:flex;gap:6px"></span></div>
+      <div class="calc scroll" id="calc"></div>
+      <p class="cap" id="cap" aria-live="polite"></p>
+      <div class="ctl">
+        <button class="btn" id="bReset" aria-label="Reset">↺</button>
+        <button class="btn" id="bPrev" aria-label="Previous step">◀</button>
+        <button class="btn fill" id="bPlay">▶ Play</button>
+        <button class="btn" id="bNext" aria-label="Next step">▶</button>
+        <select id="spd" aria-label="Speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+        <span class="keys">← → step · space plays</span>
+      </div>
+    </div>
+    <aside class="code">
+      <h3>Radix-2 SRT</h3>
+      <ol id="code">
+        <li>w[0] ← x</li>
+        <li>for j = 0 … n−1:</li>
+        <li class="in">double it: 2·w[j]</li>
+        <li class="in">look at top 3 bits of 2w:<br>≥ ½ → q = 1<br>−½ … ½ → q = 0<br>&lt; −½ → q = −1</li>
+        <li class="in">w[j+1] ← 2·w[j] − q·d</li>
+        <li>if w[n] &lt; 0: w[n] += d, Q −= 2⁻ⁿ</li>
+        <li>Q = P − N, remainder = w[n]·2⁻ⁿ</li>
+      </ol>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--bluebg);border:1.5px solid var(--blue)"></i>q = 1: subtract d</span>
+        <span><i class="sw" style="background:var(--wall);border:1.5px solid var(--line)"></i>q = 0: do nothing</span>
+        <span><i class="sw" style="background:var(--coralbg);border:1.5px solid var(--coral)"></i>q = −1 (written 1̄): add d</span>
+        <span><i class="sw" style="background:var(--butter)"></i>bits the digit choice looks at</span>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<style>
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:700;color:var(--mute);font-size:13px;border-bottom:2px solid var(--ink);padding:8px 10px}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+td.mono{white-space:nowrap}td small{color:var(--mute);font-family:Nunito,sans-serif}
+.tcard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(12px,2vw,22px)}
+.conv{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.conv{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.conv .tcard p{color:var(--sub);margin:0 0 12px}
+.cv{font:500 18px/1.9 "JetBrains Mono",monospace}
+.cv div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px}
+.cv .k{font:700 14px Nunito,sans-serif;color:var(--sub);align-self:center}
+.cv .tot{border-top:2px solid var(--ink);margin-top:4px}
+.check{background:var(--sagebg);border-radius:14px;padding:14px 16px;font-size:15px;margin-top:12px}
+</style>
+<section class="band wrap" id="trace">
+  <h2 id="trT">Full trace</h2>
+  <p class="lead">Every step for your current numbers. The highlighted bits are the only ones the digit choice needs.</p>
+  <div class="tcard scroll"><table><thead><tr><th>j</th><th>w[j]</th><th>2·w[j]</th><th>Top bits</th><th>q</th><th>w[j+1]</th></tr></thead><tbody id="tb"></tbody></table></div>
+</section>
+
+<section class="band wrap" style="padding-top:0">
+  <h2>Turning −1 digits into a normal answer</h2>
+  <p class="lead">A quotient like 0.1 1 0 1 1̄ 0 isn't ordinary binary yet. Split it into the positive digits (P) and the negative digits (N), then subtract. Hardware does this on the fly as the digits arrive, but on paper P − N is easiest.</p>
+  <div class="conv">
+    <div class="tcard"><div class="cv" id="cv"></div></div>
+    <div class="tcard"><p>Then check the answer. These should match exactly:</p><div class="cv" id="chk"></div><div class="check" id="chk2"></div></div>
+  </div>
+</section>
+
+<style>
+.cmp td:first-child{font-weight:700}
+.why{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));margin-top:22px}
+.note{background:#ffe8a3;color:#3a2f12;border-radius:6px 6px 20px 6px;padding:22px 22px 20px;transform:rotate(.6deg)}
+.note:nth-child(2){background:#d7ecdc;color:#173a24;transform:rotate(-.6deg)}
+.note h3{font-size:18px;margin-bottom:6px;color:inherit}
+.note p{margin:0;font-size:16px}
+</style>
+<section class="band wrap">
+  <h2>How it relates to restoring and non-restoring</h2>
+  <p class="lead">All three are digit-recurrence algorithms with the same recurrence. What changes is which digits are allowed and how each one is chosen.</p>
+  <div class="tcard scroll"><table class="cmp"><thead><tr><th>Algorithm</th><th>Digits</th><th>How the digit is chosen</th><th>Work per step</th></tr></thead><tbody>
+    <tr><td>Restoring</td><td class="mono">0, 1</td><td>Subtract d, look at the sign of the full result</td><td>One subtraction, sometimes plus a restore</td></tr>
+    <tr><td>Non-restoring</td><td class="mono">−1, 1</td><td>Sign of the current residual</td><td>Always one add or subtract</td></tr>
+    <tr><td>SRT (radix 2)</td><td class="mono">−1, 0, 1</td><td>Top 3 bits of 2w compared with ±½</td><td>Add, subtract or nothing, and no full carry needed to choose</td></tr>
+  </tbody></table></div>
+  <div class="why">
+    <div class="note"><h3>Why allowing 0 helps</h3><p>The zones overlap with room to spare, so the digit doesn't need the exact residual. Three top bits are enough, so hardware can keep w in fast carry-save form and never wait for a carry to ripple through.</p></div>
+    <div class="note"><h3>Why w stays inside [−d, d]</h3><p>If 2w ≥ ½, subtracting d (at least ½) brings it back into range. Between −½ and ½, it's already in range because d ≥ ½. Below −½, adding d brings it back up.</p></div>
+  </div>
+</section>
+
+<style>
+.chk{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.card{border:1px solid var(--line);border-radius:16px;padding:18px 20px;background:var(--card)}
+.card h3{font-size:18px;margin-bottom:10px}
+.card ol{margin:0;padding-left:20px}.card li{margin-bottom:8px}.card li::marker{color:var(--coral);font-weight:700}
+</style>
+<section class="band wrap">
+  <h2>Questions to ask yourself while computing</h2>
+  <p class="lead">Run through these every time and most mistakes disappear.</p>
+  <div class="chk">
+    <div class="card"><h3>Before you start</h3><ol>
+      <li>Is d normalised, starting 0.1…, so ½ ≤ d &lt; 1?</li>
+      <li>Is |x| &lt; d, so w[0] starts in range?</li>
+      <li>How many quotient digits (n) do I need?</li>
+      <li>Have I written d and −d in two's complement with enough integer bits?</li></ol></div>
+    <div class="card"><h3>Each step</h3><ol>
+      <li>Did I double w (shift left one place)?</li>
+      <li>Looking only at sign, integer and first fraction bit of 2w: which zone is it in?</li>
+      <li>q = 1: subtract d. q = −1: add d. q = 0: copy 2w.</li>
+      <li>Is the new w between −d and d? If not, I chose the wrong digit.</li></ol></div>
+    <div class="card"><h3>At the end</h3><ol>
+      <li>Is w[n] negative? Add d and subtract 1 from the last quotient place.</li>
+      <li>Did I convert the signed digits with Q = P − N?</li>
+      <li>Does x = Q·d + w[n]·2⁻ⁿ hold?</li>
+      <li>Is the remainder between 0 and d·2⁻ⁿ?</li></ol></div>
+  </div>
+</section>
+</main>
+
+<footer class="band wrap" style="padding-top:10px;padding-bottom:36px;text-align:center">
+  <a href="../" style="color:var(--sub);font-weight:700;text-decoration:none;display:inline-flex;min-height:44px;align-items:center">← Back to Digital arithmetic</a>
+  <div class="hand" style="font-size:24px;color:var(--sub)">you just learned SRT. that counts as studying ♥</div>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const N=6,S=64;
+let X=45,D=57,frames=[],cur=0,tok=0,playing=false,timer=null,speed=1,raf=0;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const T=()=>650/speed;
+const fmt=v=>String(parseFloat(v.toFixed(12)));
+const dec=i=>fmt(i/S);
+const tc=(v,ib)=>{const w=ib+N,m=1<<w;const s=(((v%m)+m)%m).toString(2).padStart(w,'0');return s.slice(0,ib)+'.'+s.slice(ib)};
+const fr=v=>'0.'+v.toString(2).padStart(N,'0');
+const dg=q=>q<0?'<span class="ob">1</span>':String(q);
+const dgT=q=>q<0?'1̄':String(q);
+function sel(t){return t>=S/2?1:t>=-S/2?0:-1}
+
+function build(){const f=[];let w=X,dig=[];
+f.push({st:'init',j:0,ln:0,dot:w,lab:'w[0]',dig:[],rows:[{k:'w[0] = x',b:tc(w,2),v:dec(w)},{k:'d',b:tc(D,2),v:dec(D)}],cap:`Start with the residual w[0] = x = ${dec(X)} and the divisor d = ${dec(D)}. Each of the ${N} steps picks one quotient digit.`});
+for(let j=0;j<N;j++){const t=2*w,q=sel(t),wn=t-q*D,hi=tc(t,2).slice(0,4),est=Math.floor(t/(S/2))/2;
+f.push({st:'shift',w,t,j:j+1,ln:2,from:w,dot:t,lab:'2w',dig:dig.slice(),rows:[{k:`w[${j}]`,b:tc(w,2),v:dec(w)},{k:`2·w[${j}]`,b:tc(t,2),v:dec(t)}],cap:`Step ${j+1}: double the residual. Shifting w[${j}] = ${dec(w)} left by one bit gives 2w = ${dec(t)}.`});
+dig=dig.concat([q]);
+const why=q===1?`${hi} means 2w ≥ ½, so q = 1.`:q===0?`${hi} means 2w is between −½ and ½, so q = 0.`:`${hi} means 2w < −½, so q = −1.`;
+f.push({st:'select',w,t,q,j:j+1,ln:3,dot:t,lab:'2w',zone:q,newd:1,dig:dig.slice(),rows:[{k:`2·w[${j}]`,b:tc(t,2),v:dec(t),hl:1},{k:'top bits',b:hi,v:`≈ ${fmt(est)}`}],cap:`Choose the digit from the highlighted top bits only. ${why}`});
+const rows=q===0?[{k:`2·w[${j}]`,b:tc(t,2),v:dec(t)},{k:'q·d',o:'−',b:tc(0,2),v:'0'},{k:`w[${j+1}]`,b:tc(wn,2),v:dec(wn),rule:1}]:
+[{k:`2·w[${j}]`,b:tc(t,2),v:dec(t)},{k:q>0?'d':'−d',o:q>0?'−':'+',b:tc(D,2),v:dec(D)},{k:`w[${j+1}]`,b:tc(wn,2),v:dec(wn),rule:1}];
+const cs=q===1?`Subtract d: ${dec(t)} − ${dec(D)} = ${dec(wn)}. The new residual is back between −d and d.`:q===-1?`q = −1, so add d: ${dec(t)} + ${dec(D)} = ${dec(wn)}. Back between −d and d.`:`q = 0, so there's nothing to add or subtract: w[${j+1}] = 2w = ${dec(wn)}. Restoring and non-restoring can't take a step like this.`;
+f.push({st:'sub',w,t,q,wn,j:j+1,ln:4,from:t,dot:wn,lab:`w[${j+1}]`,zone:q,dig:dig.slice(),rows,cap:cs});
+w=wn}
+let qv=dig.reduce((a,q,i)=>a+q*(1<<(N-1-i)),0);const fixed=w<0;
+if(fixed){const w2=w+D;f.push({st:'fix',w,w2,j:N+1,ln:5,from:w,dot:w2,lab:'fixed',dig:dig.slice(),fix:1,rows:[{k:`w[${N}]`,b:tc(w,2),v:dec(w)},{k:'d',o:'+',b:tc(D,2),v:dec(D)},{k:'w fixed',b:tc(w2,2),v:dec(w2),rule:1}],cap:`w[${N}] = ${dec(w)} is negative, so add d once (${dec(w)} + ${dec(D)} = ${dec(w2)}) and take one unit off the last quotient place.`});w=w2;qv-=1}
+let P=0,Nn=0;dig.forEach((q,i)=>{if(q>0)P|=1<<(N-1-i);if(q<0)Nn|=1<<(N-1-i)});
+const crow=[{k:'P (the 1s)',b:fr(P),v:dec(P)},{k:'N (the 1̄s)',o:'−',b:fr(Nn),v:dec(Nn)}];
+if(fixed)crow.push({k:'last-place fix',o:'−',b:fr(1),v:dec(1)});
+crow.push({k:'Q',b:fr(qv),v:dec(qv),rule:1});
+f.push({st:'conv',qv,fixed,wf:w,j:N+1,ln:6,dot:w,lab:`w[${N}]`,dig:dig.slice(),rows:crow,cap:Nn?`The digits ${dig.map(dgT).join(' ')} include −1s, so convert: P keeps the 1s, N keeps the −1s, and Q = P − N${fixed?' − 2⁻⁶':''} = ${fr(qv)} = ${dec(qv)}.`:`There are no −1 digits, so the quotient is already normal binary${fixed?' (minus the last-place fix)':''}: Q = ${fr(qv)} = ${dec(qv)}.`});
+const rem=fmt(w/S/S);
+f.push({st:'done',qv,fixed,wf:w,j:N+2,ln:6,dot:w,lab:'remainder',dig:dig.slice(),rows:[{k:'Q',b:fr(qv),v:dec(qv)},{k:'remainder',b:tc(w,2)+' ·2⁻⁶',v:rem}],cap:`Done! Q = ${dec(qv)} and the remainder is w[${N}]·2⁻⁶ = ${rem}. Check: ${dec(X)} = ${dec(qv)} × ${dec(D)} + ${rem}.`});
+return {f,dig,qv,w,P,Nn,fixed}}
+
+const fig=$('fig'),svg=$('nl');let G=null;
+function geom(){const W=fig.clientWidth||600,pad=24;return{W,X:v=>pad+(v/S+2)/4*(W-2*pad)}}
+function drawNL(f){G=geom();const{W,X:x}=G,dv=D;const z=[[-2*S,-S/2,-1],[-S/2,S/2,0],[S/2,2*S,1]];
+const fill={'-1':'var(--coralbg)','0':'var(--wall)','1':'var(--bluebg)'},stroke={'-1':'var(--coral)','0':'var(--mute)','1':'var(--blue)'};
+let h='';z.forEach(([a,b,q])=>{const on=f.zone===q&&(f.st==='select'||f.st==='sub');
+h+=`<rect x="${x(a)}" y="18" width="${x(b)-x(a)}" height="62" rx="10" fill="${fill[q]}" stroke="${on?stroke[q]:'none'}" stroke-width="2" opacity="${f.zone===undefined||on||f.st!=='select'&&f.st!=='sub'?1:.45}"/>`;
+h+=`<text x="${(x(a)+x(b))/2}" y="34" text-anchor="middle" font-size="12" font-weight="700" fill="${stroke[q]}" font-family="Nunito,sans-serif">q = ${q<0?'−1':q}</text>`});
+h+=`<line x1="${x(-2*S)}" y1="80" x2="${x(2*S)}" y2="80" stroke="var(--ink)" stroke-width="2"/>`;
+[[-2,'−2'],[-1,'−1'],[-.5,'−½'],[0,'0'],[.5,'½'],[1,'1'],[2,'2']].forEach(([v,l])=>{const px=x(v*S);h+=`<line x1="${px}" y1="76" x2="${px}" y2="86" stroke="var(--ink)" stroke-width="1.5"/>`;if(W>420||Number.isInteger(v)||Math.abs(v)===.5)h+=`<text x="${px}" y="102" text-anchor="middle" font-size="12" fill="var(--sub)" font-family="Nunito,sans-serif">${l}</text>`});
+h+=`<rect x="${x(-dv)}" y="116" width="${x(dv)-x(-dv)}" height="10" rx="5" fill="var(--sage)" opacity=".55"/>`;
+h+=`<text x="${x(-dv)}" y="146" text-anchor="middle" font-size="12" font-weight="700" fill="var(--sub)" font-family="Nunito,sans-serif">−d</text><text x="${x(dv)}" y="146" text-anchor="middle" font-size="12" font-weight="700" fill="var(--sub)" font-family="Nunito,sans-serif">d</text>`;
+if(W>480)h+=`<text x="${x(0)}" y="146" text-anchor="middle" font-size="12" fill="var(--sub)" font-family="Nunito,sans-serif">w lives here</text>`;
+h+=`<path id="arc" fill="none" stroke="var(--coral)" stroke-width="2" stroke-dasharray="5 4" d=""/>`;
+h+=`<circle id="dt" r="9" cy="58" fill="var(--ink)" stroke="var(--card)" stroke-width="3"/><text id="dl" y="${f.lab.length>4?16:16}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)" font-family="Nunito,sans-serif"></text>`;
+svg.setAttribute('viewBox',`0 0 ${W} 170`);svg.innerHTML=h}
+function place(f,v,from){const px=G.X(v);$('dt').setAttribute('cx',px);const l=$('dl');l.setAttribute('x',Math.min(Math.max(px,30),G.W-30));l.setAttribute('y',f.lab&&from!==undefined?12:12);l.textContent=f.lab;
+const a=$('arc');if(from===undefined){a.setAttribute('d','');return}const fx=G.X(from);a.setAttribute('d',`M${fx} 58 Q${(fx+px)/2} ${58-Math.min(40,Math.abs(px-fx)/3+10)} ${px} 58`)}
+function tween(f,anim){cancelAnimationFrame(raf);if(!anim||reduce||f.from===undefined){place(f,f.dot,f.from);return}
+const t0=performance.now(),d=T()*1.3;const step=n=>{const p=Math.min(1,(n-t0)/d),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;place(f,f.from+(f.dot-f.from)*e,f.from);if(p<1)raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)}
+
+function bitsHTML(b,hl){const sp=b.indexOf(' ');const main=sp<0?b:b.slice(0,sp),rest=sp<0?'':b.slice(sp);let out='',n=0;for(const c of main){if(c==='.'){out+=c;continue}out+=`<i class="${hl&&n<3?'h':''}">${c}</i>`;n++}return out+rest}
+function render(f,anim){drawNL(f);tween(f,anim);
+$('qrow').innerHTML=Array.from({length:N},(_,i)=>{const q=f.dig[i];return q===undefined?'<span class="qd"></span>':`<span class="qd ${q>0?'p':q<0?'n':'z'}" id="qd${i}">${dg(q)}</span>`}).join('');
+const c=$('calc');c.classList.toggle('fix',!!f.fix);
+c.innerHTML=f.rows.map(r=>`<div class="cr${r.rule?' rule':''}"><span class="k">${r.k}</span><span class="o">${r.o||''}</span><span class="b${r.b.startsWith('1')&&r.b[2]==='.'?' neg':''}">${bitsHTML(r.b,r.hl)}</span><span class="v">${r.v===undefined?'':'= '+r.v}</span></div>`).join('');
+if(anim&&!reduce){[...c.children].forEach((e,i)=>e.animate([{opacity:0,transform:'translateY(-8px)'},{opacity:1,transform:'none'}],{duration:T()*.6,delay:i*T()*.35,fill:'backwards'}));
+if(f.newd){const e=$('qd'+(f.dig.length-1));e&&e.animate([{transform:'translateY(-26px) scale(.4)',opacity:0},{transform:'none',opacity:1}],{duration:T(),delay:T()*.5,easing:'cubic-bezier(.3,1.4,.5,1)',fill:'backwards'})}}
+$('cap').textContent=f.cap;
+$('prog').textContent=(f.st==='init'?'Setup':f.st==='fix'?'Final correction':f.st==='conv'?'Convert':f.st==='done'?'Done':`Step ${f.j} of ${N}`)+` · frame ${cur+1} of ${frames.length}`;
+$('dots').innerHTML=Array.from({length:N},(_,i)=>`<span class="dot${f.j>i?' on':''}"></span>`).join('');
+[...$('code').children].forEach((li,k)=>li.classList.toggle('on',k===f.ln))}
+function go(i,anim){cur=Math.max(0,Math.min(frames.length-1,i));tok++;clearTimeout(timer);render(frames[cur],anim);
+if(playing)timer=setTimeout(()=>{if(cur<frames.length-1)go(cur+1,true);else{playing=false;pb()}},T()*2.2+1500/speed)}
+function pb(){$('bPlay').textContent=playing?'❚❚ Pause':'▶ Play'}
+function stop(){playing=false;pb();clearTimeout(timer)}
+
+function tables(R){$('trT').textContent=`Full trace for ${dec(X)} ÷ ${dec(D)}`;let w=X,h='';
+R.dig.forEach((q,j)=>{const t=2*w,wn=t-q*D;h+=`<tr><td>${j}</td><td class="mono">${tc(w,2)} <small>(${dec(w)})</small></td><td class="mono">${tc(t,2)} <small>(${dec(t)})</small></td><td class="mono"><b>${tc(t,2).slice(0,4)}</b></td><td class="mono" style="color:${q>0?'var(--blue)':q<0?'var(--coral)':'inherit'}">${dg(q)}</td><td class="mono">${tc(wn,2)} <small>(${dec(wn)})</small></td></tr>`;w=wn});
+if(R.fixed)h+=`<tr><td>fix</td><td class="mono">${tc(w-D,2)}</td><td colspan="3">negative, so add d</td><td class="mono">${tc(w,2)} <small>(${dec(w)})</small></td></tr>`;
+$('tb').innerHTML=h;
+$('cv').innerHTML=`<div><span class="k">Digits</span><span>0.${R.dig.map(dg).join('')}</span></div><div><span class="k">P (the 1s)</span><span>${fr(R.P)}</span></div><div><span class="k">− N (the 1̄s)</span><span>${fr(R.Nn)}</span></div>${R.fixed?`<div><span class="k">− fix</span><span>${fr(1)}</span></div>`:''}<div class="tot"><span class="k">Q</span><span>${fr(R.qv)}</span></div>`;
+const rem=fmt(R.w/S/S);
+$('chk').innerHTML=`<div><span class="k">x</span><span>${dec(X)}</span></div><div><span class="k">Q × d</span><span>${fmt(R.qv*D/S/S)}</span></div><div><span class="k">+ remainder</span><span>${rem}</span></div><div class="tot"><span class="k">Total</span><span>${fmt(R.qv*D/S/S+R.w/S/S)}</span></div>`;
+$('chk2').textContent=`Quotient ${dec(R.qv)}, remainder ${rem}. The remainder is at least 0 and below d·2⁻⁶ = ${fmt(D/S/S)}, so the answer is correct.`}
+
+function load(){const xs=$('xi').value.trim(),ds=$('di').value.trim(),e=$('err');
+if(!/^[01]{6}$/.test(xs)||!/^[01]{6}$/.test(ds)){e.textContent='Enter exactly 6 bits (0s and 1s) for both numbers.';return}
+const x=parseInt(xs,2),d=parseInt(ds,2);
+if(d<S/2){e.textContent='The divisor must be normalised: its first bit after the point has to be 1.';return}
+if(x>=d){e.textContent='Make the dividend smaller than the divisor, so the first residual starts inside [−d, d].';return}
+e.textContent='';X=x;D=d;try{localStorage.setItem('srt-in',JSON.stringify([xs,ds]))}catch(_){}
+const R=build();frames=R.f;tables(R);stop();go(0,false)}
+
+try{const s=JSON.parse(localStorage.getItem('srt-in')||'null');if(Array.isArray(s)){$('xi').value=s[0];$('di').value=s[1]}}catch(_){}
+$('xi').addEventListener('input',load);$('di').addEventListener('input',load);
+$('pre').addEventListener('change',e=>{if(!e.target.value)return;const[a,b]=e.target.value.split(',');$('xi').value=a;$('di').value=b;e.target.value='';load()});
+$('bNext').onclick=()=>{if(cur<frames.length-1)go(cur+1,true)};
+$('bPrev').onclick=()=>{stop();go(cur-1,false)};
+$('bReset').onclick=()=>{stop();go(0,false)};
+$('bPlay').onclick=()=>{if(playing){stop();return}playing=true;pb();if(cur>=frames.length-1)go(0,false);else go(cur+1,true)};
+$('spd').onchange=e=>{speed=+e.target.value};
+document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName))return;
+if(e.key==='ArrowRight'){e.preventDefault();$('bNext').click()}else if(e.key==='ArrowLeft'){e.preventDefault();$('bPrev').click()}else if(e.key===' '){e.preventDefault();$('bPlay').click()}});
+const ro=new ResizeObserver(()=>{if(frames.length){drawNL(frames[cur]);place(frames[cur],frames[cur].dot,frames[cur].from)}});ro.observe(fig);
+load();
+}
+</script>
+</body>
+</html>
