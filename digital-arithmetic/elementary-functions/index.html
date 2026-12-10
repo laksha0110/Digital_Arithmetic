@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elementary functions · I should be studying</title>
+<meta name="description" content="How hardware computes e^x, 1/x, √x, sin and cos: polynomial approximation, bisection, Newton–Raphson, CORDIC and lookup tables, with live diagrams.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600&family=Nunito:wght@400;600;700&family=Caveat:wght@600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* VOICE: warm, self-aware tutor; short explanations, the diagrams do the talking.
+   IDEA: a maths notebook where every graph is alive: curves bend, tangents slide, vectors rotate.
+   PICTURE: one live plot per method, at the top of its section.
+   COLOUR and TYPE: ink blue, butter, coral, sage on dot-grid paper; Sora + Nunito + Caveat + JetBrains Mono.
+   LAYOUT: nav, title, section links, four short sections (idea, live diagram, takeaway), summary table. */
+:root{color-scheme:light dark;--bg:light-dark(#f5f8fc,#0f1830);--dotc:light-dark(#d3dceb,#223156);--ink:light-dark(#1f3358,#e9eefb);--sub:light-dark(#53627f,#aab6d3);--mute:light-dark(#76839c,#7f8cab);--card:light-dark(#ffffff,#16224a);--line:light-dark(#dfe6f1,#2a3a68);--grid:light-dark(#eef2f8,#1d2a55);--blue:light-dark(#2f5597,#7aa2f7);--bluebg:light-dark(#dce7fb,#1f3170);--butter:#ffd166;--glow:light-dark(#fff4d6,#3a3214);--coral:light-dark(#d9483f,#ff8a80);--coralbg:light-dark(#fde3e1,#4a1f2a);--sage:light-dark(#3f8a55,#8fd3a3);--sagebg:light-dark(#e0f1e5,#173a2a);--wall:light-dark(#e6eefa,#16234a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:17px/1.6 Nunito,system-ui,sans-serif;overflow-x:clip;background-color:var(--bg);background-image:radial-gradient(var(--dotc) 1.2px,transparent 1.3px);background-size:22px 22px}
+h1,h2,h3{font-family:Sora,Nunito,sans-serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(26px,3.2vw,36px);margin-bottom:8px}
+.wrap{max-width:1180px;margin:0 auto}.band{padding:clamp(26px,3.6vw,50px) max(5vw,16px)}
+.hand{font-family:Caveat,cursive;font-weight:600}.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.lead{color:var(--sub);max-width:68ch;margin:0 0 18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;padding:0 16px;border-radius:999px;font:700 15px Nunito,sans-serif;cursor:pointer;border:2px solid var(--ink);color:var(--ink);background:transparent}
+.btn.fill{background:var(--ink);color:var(--bg)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--coral);outline-offset:3px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;background:var(--wall);padding:4px;border-radius:22px}
+.seg button{min-height:40px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:var(--sub);font:700 14px Nunito,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(20,40,80,.15)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:clamp(14px,2.4vw,24px)}
+.ctrls{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-bottom:12px}
+.sl{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;color:var(--sub)}
+.sl input[type=range]{width:150px;accent-color:var(--coral)}
+.sl output{font:500 14px "JetBrains Mono",monospace;color:var(--ink);min-width:5ch}
+.pl{position:relative;width:100%}.pl svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.st{background:var(--wall);border-radius:12px;padding:8px 14px;font-size:14px;color:var(--sub)}
+.st b{display:block;font:600 18px Sora,sans-serif;color:var(--ink)}
+.take{margin-top:16px;border-left:4px solid var(--butter);padding:6px 0 6px 14px;border-radius:0;font-size:16px}
+.take b{color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;font-weight:700;color:var(--sub);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.two{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:960px){.two{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}}
+.mini{width:100%;border-collapse:collapse;font-size:14px}
+.mini th{text-align:left;color:var(--mute);font-weight:700;font-size:12px;border-bottom:2px solid var(--ink);padding:6px 8px}
+.mini td{padding:6px 8px;border-bottom:1px solid var(--line);font-family:"JetBrains Mono",monospace;font-size:13px;white-space:nowrap}
+.mini tr.hit td{background:var(--glow)}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:18px;padding-bottom:0}
+.logo{display:flex;align-items:center;gap:10px;font:600 19px Sora,sans-serif;color:var(--ink);text-decoration:none}
+.logo i{width:34px;height:34px;border-radius:10px;background:var(--butter);display:grid;place-items:center;font-style:normal;color:#1f3358;transform:rotate(-6deg)}
+.crumb{font-weight:700;color:var(--sub);font-size:15px}
+.crumb a{color:var(--sub);text-decoration:none;display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
+.head{padding-top:clamp(18px,3vw,30px);padding-bottom:6px}
+.head h1{font-size:clamp(34px,5vw,52px)}
+.head h1 span{position:relative;white-space:nowrap}
+.head h1 span::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.06em;height:.3em;background:var(--butter);opacity:.7;z-index:-1;border-radius:4px;transform:rotate(-1deg)}
+.aside{font-size:clamp(24px,3vw,30px);color:var(--coral);margin:4px 0 0;transform:rotate(-1.5deg);transform-origin:left}
+.head p.l{color:var(--sub);font-size:18px;max-width:68ch;margin:14px 0 0}
+.toc{display:flex;gap:8px;overflow-x:auto;padding:4px 0}
+.toc a{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700;font-size:15px}
+.toc a b{width:24px;height:24px;border-radius:50%;background:var(--butter);color:#1f3358;display:grid;place-items:center;font-size:13px}
+html{scroll-padding-top:20px}
+</style>
+<nav class="band wrap" aria-label="Main">
+  <a class="logo" href="../../"><i aria-hidden="true">✎</i>i should be studying</a>
+  <div class="crumb"><a href="../../">Home</a> / <a href="../">Digital arithmetic</a> / <span>Elementary functions</span></div>
+</nav>
+<header class="band wrap head">
+  <h1>Elementary <span>functions</span></h1>
+  <p class="aside hand">(how a chip does sin, eˣ, 1/x and √x)</p>
+  <p class="l">Hardware only really has adders, shifters, multipliers and memory. To get functions like eˣ or sin, it approximates them, and "good enough" is usually the goal. There are four families of tricks. Each section below has a live diagram: play with it.</p>
+  <div class="toc" style="margin-top:18px"><a href="#poly"><b>1</b>Polynomials</a><a href="#iter"><b>2</b>Bisection and Newton</a><a href="#cordic"><b>3</b>CORDIC</a><a href="#tables"><b>4</b>Tables</a></div>
+</header>
+
+<main>
+<!-- ============ 1. POLYNOMIALS ============ -->
+<section class="band wrap" id="poly">
+  <h2>1. Polynomial approximation</h2>
+  <p class="lead">Replace the function with a polynomial a₀ + a₁x + a₂x² + …, which needs only multiplies and adds. The methods differ in how they choose the coefficients, which decides where the error ends up. Here everything approximates eˣ on [−1, 1].</p>
+  <div class="panel">
+    <div class="ctrls">
+      <div class="seg" id="pm" role="group" aria-label="Method"><button data-m="taylor" aria-pressed="true">Taylor</button><button data-m="ls" aria-pressed="false">Least squares</button><button data-m="minimax" aria-pressed="false">Minimax</button></div>
+      <label class="sl" id="degL">Degree<input type="range" id="deg" min="1" max="4" value="2" step="1"><output id="degO">2</output></label>
+    </div>
+    <div class="pl" style="height:260px"><svg id="pp" role="img" aria-label="eˣ and its polynomial approximation"></svg></div>
+    <div class="pl" style="height:150px;margin-top:6px"><svg id="pe" role="img" aria-label="Approximation error across the interval"></svg></div>
+    <div class="legend"><span><i style="background:var(--ink)"></i>eˣ</span><span><i style="background:var(--coral)"></i>approximation</span><span><i style="background:var(--blue)"></i>error f̃(x) − f(x)</span></div>
+    <div class="stats"><div class="st">Polynomial<b class="mono" id="pf" style="font-size:15px"></b></div><div class="st">Max error<b id="pmx"></b></div><div class="st">Average error<b id="pav"></b></div></div>
+    <p class="take" id="ptake"></p>
+  </div>
+  <div class="panel" style="margin-top:18px">
+    <h3 style="font-size:19px;margin-bottom:6px">Mapping it to hardware (degree 3)</h3>
+    <div class="scroll"><table class="mini"><thead><tr><th>Scheme</th><th>Formula</th><th>Ops</th><th>Steps in a row</th><th>Good for</th></tr></thead><tbody>
+      <tr><td style="font-family:Nunito,sans-serif">Direct</td><td>a₀ + a₁x + a₂x·x + a₃x·x·x</td><td>5 ×, 3 +</td><td>5</td><td style="font-family:Nunito,sans-serif">simple, but many multipliers</td></tr>
+      <tr><td style="font-family:Nunito,sans-serif">Horner</td><td>a₀ + x(a₁ + x(a₂ + x·a₃))</td><td>3 ×, 3 +</td><td>6</td><td style="font-family:Nunito,sans-serif">fewest operations, one long chain</td></tr>
+      <tr><td style="font-family:Nunito,sans-serif">Estrin</td><td>(a₃x + a₂)·x² + (a₁x + a₀)</td><td>4 ×, 3 +</td><td>4</td><td style="font-family:Nunito,sans-serif">parallel pairs, pipelining</td></tr>
+    </tbody></table></div>
+  </div>
+</section>
+
+<!-- ============ 2. ITERATIVE ============ -->
+<section class="band wrap" id="iter" style="padding-top:0">
+  <h2>2. Iterative: bisection and Newton–Raphson</h2>
+  <p class="lead">Instead of computing the answer directly, guess and refine. Both methods use the easy inverse operation: to find 1/a, check whether x·a = 1. Bisection halves an interval each step. Newton follows the tangent and roughly doubles the correct digits each step, but it needs a good start.</p>
+  <div class="panel">
+    <div class="ctrls">
+      <div class="seg" id="im" role="group" aria-label="Method"><button data-m="bis" aria-pressed="true">Bisection</button><button data-m="nr" aria-pressed="false">Newton–Raphson</button></div>
+      <div class="seg" id="if" role="group" aria-label="Function"><button data-f="rec" aria-pressed="true">1/a</button><button data-f="sq" aria-pressed="false">√a</button></div>
+      <label class="sl">a<input type="range" id="ia" min="0.25" max="4" value="0.75" step="0.05"><output id="iaO">0.75</output></label>
+      <label class="sl" id="ix0L">Start x₀<input type="range" id="ix0" min="0.05" max="3" value="1" step="0.05"><output id="ix0O">1</output></label>
+    </div>
+    <div class="two">
+      <div><div class="pl" style="height:300px"><svg id="ip" role="img" aria-label="Iteration diagram"></svg></div>
+        <div class="ctrls" style="margin-top:10px;margin-bottom:0"><button class="btn" id="iReset" aria-label="Reset">↺</button><button class="btn" id="iPrev" aria-label="Previous step">◀</button><button class="btn fill" id="iNext">Next step ▸</button><span id="iStep" class="sl"></span></div>
+      </div>
+      <div><p id="iCap" style="margin:0 0 10px;min-height:78px"></p><div class="scroll"><table class="mini" id="iTab"></table></div></div>
+    </div>
+    <p class="take" id="itake"></p>
+  </div>
+</section>
+
+<!-- ============ 3. CORDIC ============ -->
+<section class="band wrap" id="cordic" style="padding-top:0">
+  <h2>3. CORDIC: only shifts and adds</h2>
+  <p class="lead">Rotate a vector towards the target angle in steps of fixed size θᵢ = atan(2⁻ⁱ): 45°, 26.6°, 14.0°, and so on. Because tan θᵢ = 2⁻ⁱ, each step is just a shift and an add. The direction dᵢ = ±1 is chosen so the leftover angle z goes to 0.</p>
+  <div class="panel">
+    <div class="ctrls">
+      <div class="seg" id="cm" role="group" aria-label="Mode"><button data-m="rot" aria-pressed="true">Rotation: sin and cos</button><button data-m="vec" aria-pressed="false">Vectoring: length and angle</button></div>
+      <label class="sl" id="cAL">Angle<input type="range" id="cA" min="-99" max="99" value="30" step="1"><output id="cAO">30°</output></label>
+      <label class="sl" id="cXL" hidden>x<input type="range" id="cX" min="0.05" max="1" value="0.3" step="0.05"><output id="cXO">0.3</output></label>
+      <label class="sl" id="cYL" hidden>y<input type="range" id="cY" min="-1" max="1" value="0.8" step="0.05"><output id="cYO">0.8</output></label>
+    </div>
+    <div class="two">
+      <div><div class="pl" style="height:340px"><svg id="cp" role="img" aria-label="CORDIC vector rotation"></svg></div>
+        <div class="ctrls" style="margin-top:10px;margin-bottom:0"><button class="btn" id="cReset" aria-label="Reset">↺</button><button class="btn" id="cPrev" aria-label="Previous step">◀</button><button class="btn fill" id="cNext">Next step ▸</button><button class="btn" id="cAll">All 12</button></div>
+      </div>
+      <div>
+        <p id="cCap" style="margin:0 0 10px;min-height:104px"></p>
+        <div class="st" style="margin-bottom:10px">This step, in hardware<b class="mono" id="cEq" style="font-size:13.5px;line-height:1.7;font-weight:500"></b></div>
+        <div class="scroll"><table class="mini" id="cTab"></table></div>
+      </div>
+    </div>
+    <div class="stats" id="cRes"></div>
+    <p class="take"><b>Why it's cheap:</b> multiplying by 2⁻ⁱ is a shift by i bits, and the angles atan(2⁻ⁱ) come from a small table. The stretch factor K ≈ 0.60725 is the same for every input, so it's applied once: start rotation with x₀ = K, or multiply the length by K at the end. Some slides write the sign rule the other way round. What matters is that dᵢ always pushes z (or y) towards 0.</p>
+    <div class="scroll" style="margin-top:14px"><table class="mini"><thead><tr><th>Mode</th><th>m</th><th>Rotation gives</th><th>Vectoring gives</th></tr></thead><tbody>
+      <tr><td style="font-family:Nunito,sans-serif">Circular</td><td>1</td><td>cos z, sin z</td><td>√(x² + y²), atan(y/x)</td></tr>
+      <tr><td style="font-family:Nunito,sans-serif">Linear</td><td>0</td><td>y + x·z (multiply)</td><td>z + y/x (divide)</td></tr>
+      <tr><td style="font-family:Nunito,sans-serif">Hyperbolic</td><td>−1</td><td>cosh, sinh → eˣ</td><td>atanh → ln, √</td></tr>
+    </tbody></table></div>
+  </div>
+</section>
+
+<!-- ============ 4. TABLES ============ -->
+<section class="band wrap" id="tables" style="padding-top:0">
+  <h2>4. Table-based methods</h2>
+  <p class="lead">Precompute the answers and store them in ROM. A lookup takes one cycle and is very accurate, but the table doubles in size with every extra input bit. Two tricks keep it small: use the function's symmetry, and store only a few segments with a simple polynomial in each.</p>
+  <div class="two">
+    <div class="panel">
+      <h3 style="font-size:19px;margin-bottom:8px">Symmetry: one quarter is enough</h3>
+      <label class="sl">Angle<input type="range" id="qA" min="0" max="359" value="130" step="1"><output id="qAO">130°</output></label>
+      <div class="pl" style="height:220px;margin-top:8px"><svg id="qp" role="img" aria-label="Sine wave with the stored quarter highlighted"></svg></div>
+      <p id="qCap" style="margin:10px 0 0;font-size:15.5px"></p>
+    </div>
+    <div class="panel">
+      <h3 style="font-size:19px;margin-bottom:8px">Segments: a small line per piece</h3>
+      <div class="ctrls"><label class="sl">Segments<input type="range" id="sN" min="1" max="12" value="4" step="1"><output id="sNO">4</output></label>
+        <div class="seg" id="sm" role="group" aria-label="Segmentation"><button data-m="u" aria-pressed="true">Uniform</button><button data-m="n" aria-pressed="false">Non-uniform</button></div></div>
+      <div class="pl" style="height:220px"><svg id="sp" role="img" aria-label="Square root approximated by straight line segments"></svg></div>
+      <div class="stats"><div class="st">Max error<b id="sE"></b></div><div class="st">Stored coefficients<b id="sC"></b></div></div>
+      <p style="margin:10px 0 0;font-size:15.5px;color:var(--sub)">Here, √x on [0, 1]. It bends most near 0, so making segments shorter there (non-uniform) beats spreading them evenly.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.sum td{white-space:normal;font-family:Nunito,sans-serif;font-size:15px}
+</style>
+<section class="band wrap" style="padding-top:0">
+  <h2>Which one when?</h2>
+  <div class="panel scroll" style="margin-top:14px"><table class="mini sum"><thead><tr><th>Method</th><th>Needs</th><th>Speed</th><th>Watch out for</th></tr></thead><tbody>
+    <tr><td><b>Polynomial</b></td><td>multipliers, a few coefficients</td><td>fixed, a few multiply-adds</td><td>error grows near the interval edges (Taylor) or wiggles evenly (minimax)</td></tr>
+    <tr><td><b>Bisection</b></td><td>a comparison per step</td><td>1 bit per step</td><td>the answer must lie in the start interval</td></tr>
+    <tr><td><b>Newton–Raphson</b></td><td>multipliers</td><td>correct bits double per step</td><td>a bad start value diverges</td></tr>
+    <tr><td><b>CORDIC</b></td><td>shifters, adders, small angle table</td><td>1 bit per step</td><td>limited angle range (about ±99.7°), scale factor K</td></tr>
+    <tr><td><b>Tables</b></td><td>memory</td><td>1 cycle</td><td>size doubles with every input bit</td></tr>
+  </tbody></table></div>
+</section>
+</main>
+
+<footer class="band wrap" style="padding-top:6px;padding-bottom:36px;text-align:center">
+  <a href="../" style="color:var(--sub);font-weight:700;text-decoration:none;display:inline-flex;min-height:44px;align-items:center">← Back to Digital arithmetic</a>
+  <div class="hand" style="font-size:24px;color:var(--sub)">approximately done. good enough is the whole point ♥</div>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fx=(v,d=4)=>String(parseFloat((+v).toFixed(d)));
+const seg=(id,cb)=>document.querySelectorAll(`#${id} button`).forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll(`#${id} button`).forEach(x=>x.setAttribute('aria-pressed',x===b));cb(b)}));
+const FONT='font-family="Nunito,sans-serif"';
+function axes(svg,o){const W=svg.parentNode.clientWidth||600,H=svg.parentNode.clientHeight;const L=o.L??40,R=12,T=10,B=26;
+const X=v=>L+(v-o.x0)/(o.x1-o.x0)*(W-L-R),Y=v=>T+(o.y1-v)/(o.y1-o.y0)*(H-T-B);let g='';
+(o.xt||[]).forEach(t=>{g+=`<line x1="${X(t)}" y1="${T}" x2="${X(t)}" y2="${H-B}" stroke="var(--grid)"/><text x="${X(t)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--sub)" ${FONT}>${o.xf?o.xf(t):t}</text>`});
+(o.yt||[]).forEach(t=>{g+=`<line x1="${L}" y1="${Y(t)}" x2="${W-R}" y2="${Y(t)}" stroke="var(--grid)"/><text x="${L-6}" y="${Y(t)+4}" text-anchor="end" font-size="12" fill="var(--sub)" ${FONT}>${t}</text>`});
+if(o.y0<0&&o.y1>0)g+=`<line x1="${L}" y1="${Y(0)}" x2="${W-R}" y2="${Y(0)}" stroke="var(--mute)" stroke-width="1.2"/>`;
+if(o.x0<0&&o.x1>0)g+=`<line x1="${X(0)}" y1="${T}" x2="${X(0)}" y2="${H-B}" stroke="var(--mute)" stroke-width="1.2"/>`;
+const path=(f,a=o.x0,b=o.x1,n=240)=>{let d='',pen=false;for(let i=0;i<=n;i++){const x=a+(b-a)*i/n,y=f(x);if(!isFinite(y)||y>o.y1+(o.y1-o.y0)*.05||y<o.y0-(o.y1-o.y0)*.05){pen=false;continue}const yy=Math.max(o.y0-(o.y1-o.y0)*.05,Math.min(o.y1+(o.y1-o.y0)*.05,y));d+=(pen?'L':'M')+X(x).toFixed(1)+' '+Y(yy).toFixed(1);pen=true}return d};
+svg.setAttribute('viewBox',`0 0 ${W} ${H}`);return{W,H,X,Y,g,path,L,R,T,B}}
+
+/* ---------- 1. polynomials ---------- */
+let pm='taylor',deg=2;
+const fac=n=>n<2?1:n*fac(n-1);
+function lsCoef(n){const N=400,xs=[],A=[],y=[];for(let i=0;i<=N;i++){const x=-1+2*i/N;xs.push(x)}
+const M=Array.from({length:n+1},()=>Array(n+2).fill(0));xs.forEach(x=>{for(let r=0;r<=n;r++){for(let c=0;c<=n;c++)M[r][c]+=x**(r+c);M[r][n+1]+=x**r*Math.exp(x)}});return solve(M)}
+function solve(M){const n=M.length;for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(M[r][i])>Math.abs(M[p][i]))p=r;[M[i],M[p]]=[M[p],M[i]];for(let r=0;r<n;r++){if(r===i)continue;const f=M[r][i]/M[i][i];for(let c=i;c<=n;c++)M[r][c]-=f*M[i][c]}}return M.map((r,i)=>r[n]/r[i])}
+function remez(n){let pts=Array.from({length:n+2},(_,i)=>-Math.cos(Math.PI*i/(n+1)));let co=[],E=0;
+for(let it=0;it<12;it++){const M=pts.map((x,i)=>{const r=[];for(let k=0;k<=n;k++)r.push(x**k);r.push((i%2?-1:1));r.push(Math.exp(x));return r});const s=solve(M);co=s.slice(0,n+1);E=s[n+1];
+const err=x=>co.reduce((a,c,k)=>a+c*x**k,0)-Math.exp(x);const ext=[-1];const N=2000;let prev=err(-1);
+for(let i=1;i<N;i++){const x=-1+2*i/N,xm=-1+2*(i-1)/N,xp=-1+2*(i+1)/N;const e0=Math.abs(err(xm)),e1=Math.abs(err(x)),e2=Math.abs(err(xp));if(e1>=e0&&e1>e2&&Math.sign(err(x))!==Math.sign(err(ext[ext.length-1])))ext.push(x)}
+ext.push(1);if(ext.length===n+2)pts=ext;else break}return{co,pts}}
+function pCoef(){if(pm==='taylor')return{co:Array.from({length:deg+1},(_,k)=>1/fac(k))};if(pm==='ls')return{co:lsCoef(deg)};return remez(deg)}
+function polyStr(co){return co.map((c,k)=>{const v=fx(Math.abs(c),3);const t=k===0?v:k===1?`${v}x`:`${v}x${'²³⁴'[k-2]}`;return(k===0?(c<0?'−':''):(c<0?' − ':' + '))+t}).join('')}
+function drawPoly(){const{co,pts}=pCoef(),P=x=>co.reduce((a,c,k)=>a+c*x**k,0),E=x=>P(x)-Math.exp(x);
+const a=axes($('pp'),{x0:-1,x1:1,y0:0,y1:3,xt:[-1,-.5,0,.5,1],yt:[0,1,2,3]});
+$('pp').innerHTML=a.g+`<path d="${a.path(Math.exp)}" fill="none" stroke="var(--ink)" stroke-width="3"/><path d="${a.path(P)}" fill="none" stroke="var(--coral)" stroke-width="2.5" stroke-dasharray="7 5"/>`+(pm==='taylor'?`<circle cx="${a.X(0)}" cy="${a.Y(1)}" r="6" fill="var(--butter)" stroke="var(--ink)" stroke-width="1.5"/><text x="${a.X(0)+10}" y="${a.Y(1)+18}" font-size="12" font-weight="700" fill="var(--sub)" ${FONT}>built around x = 0</text>`:'');
+let mx=0,mxx=0,sum=0;const N=600;for(let i=0;i<=N;i++){const x=-1+2*i/N,e=E(x);sum+=Math.abs(e);if(Math.abs(e)>mx){mx=Math.abs(e);mxx=x}}
+const em=Math.max(mx*1.25,1e-4);const b=axes($('pe'),{x0:-1,x1:1,y0:-em,y1:em,xt:[-1,-.5,0,.5,1],yt:[],L:40});
+let ex=`<line x1="${b.L}" y1="${b.Y(mx)}" x2="${b.W-b.R}" y2="${b.Y(mx)}" stroke="var(--coral)" stroke-dasharray="3 4"/><line x1="${b.L}" y1="${b.Y(-mx)}" x2="${b.W-b.R}" y2="${b.Y(-mx)}" stroke="var(--coral)" stroke-dasharray="3 4"/><text x="${b.L-6}" y="${b.Y(mx)+4}" text-anchor="end" font-size="11" fill="var(--coral)" ${FONT}>+${fx(mx,3)}</text><text x="${b.L-6}" y="${b.Y(-mx)+4}" text-anchor="end" font-size="11" fill="var(--coral)" ${FONT}>−${fx(mx,3)}</text>`;
+if(pm==='minimax'&&pts)pts.forEach(x=>{ex+=`<circle cx="${b.X(x)}" cy="${b.Y(E(x))}" r="5" fill="var(--butter)" stroke="var(--ink)" stroke-width="1.2"/>`});
+else ex+=`<circle cx="${b.X(mxx)}" cy="${b.Y(E(mxx))}" r="5" fill="var(--butter)" stroke="var(--ink)" stroke-width="1.2"/>`;
+$('pe').innerHTML=b.g+ex+`<path d="${b.path(E)}" fill="none" stroke="var(--blue)" stroke-width="2.5"/>`;
+$('pf').textContent=polyStr(co);$('pmx').textContent=fx(mx,4);$('pav').textContent=fx(sum/(N+1),4);
+$('ptake').innerHTML=pm==='taylor'?`<b>Taylor:</b> perfect at x = 0 (it copies the derivatives there), but the error piles up at the edges. Raise the degree to watch it shrink.`:pm==='ls'?`<b>Least squares:</b> minimises the <i>average</i> squared error over the whole interval. Legendre polynomials give exactly this result, just computed more cleverly (degree 2: 1.175·P₀ + 1.104·P₁ + 0.357·P₂).`:`<b>Minimax (Remez):</b> minimises the <i>largest</i> error. Chebyshev's theorem says the best one wiggles with equal size and alternating sign at n + 2 points (yellow), and Remez iterates until it finds them.`}
+seg('pm',b=>{pm=b.dataset.m;$('degL').hidden=false;drawPoly()});
+$('deg').addEventListener('input',e=>{deg=+e.target.value;$('degO').textContent=deg;drawPoly()});
+
+/* ---------- 2. iterative ---------- */
+let im='bis',ifn='rec',ia=.75,ix0=1,istep=0;
+function iRun(){const steps=[];if(im==='bis'){let lo=0,hi=8;const ok=m=>ifn==='rec'?m*ia<=1:m*m<=ia;for(let i=0;i<10;i++){const m=(lo+hi)/2,t=ifn==='rec'?m*ia:m*m,go=ok(m);steps.push({lo,hi,m,t,go});if(go)lo=m;else hi=m}steps.push({lo,hi,m:(lo+hi)/2,end:1});return steps}
+let x=ix0;steps.push({x});for(let i=0;i<8;i++){x=ifn==='rec'?x*(2-ia*x):x/2*(3-ia*x*x);steps.push({x});if(!isFinite(x)||Math.abs(x)>1e6)break}return steps}
+function iDraw(){const S=iRun();istep=Math.min(istep,S.length-1);const tv=ifn==='rec'?1/ia:Math.sqrt(ia);$('ix0L').hidden=im!=='nr';
+if(im==='bis'){const a=axes($('ip'),{x0:0,x1:8,y0:0,y1:1,xt:[0,1,2,3,4,5,6,7,8],yt:[]});let h=a.g.replace(/<line x1="[^"]*" y1="[^"]*" x2="[^"]*" y2="[^"]*" stroke="var\(--grid\)"\/>/g,'');
+S.slice(0,istep+1).forEach((s,k)=>{const y=40+k*24;if(y>a.H-60)return;const cur=k===istep;h+=`<rect x="${a.X(s.lo)}" y="${y-7}" width="${Math.max(2,a.X(s.hi)-a.X(s.lo))}" height="14" rx="7" fill="${cur?'var(--coral)':'var(--bluebg)'}" opacity="${cur?.85:1}"/>`;if(!s.end)h+=`<line x1="${a.X(s.m)}" y1="${y-11}" x2="${a.X(s.m)}" y2="${y+11}" stroke="var(--ink)" stroke-width="2"/>`;h+=`<text x="${a.L-6}" y="${y+4}" text-anchor="end" font-size="12" fill="var(--sub)" ${FONT}>${s.end?'end':k}</text>`});
+h+=`<line x1="${a.X(tv)}" y1="20" x2="${a.X(tv)}" y2="${a.H-a.B}" stroke="var(--sage)" stroke-width="2.5" stroke-dasharray="5 4"/><text x="${a.X(tv)}" y="14" text-anchor="middle" font-size="12" font-weight="700" fill="var(--sage)" ${FONT}>answer ${fx(tv,4)}</text>`;
+$('ip').innerHTML=h;const s=S[istep];
+$('iCap').innerHTML=s.end?`After 10 halvings the answer is somewhere in [${fx(s.lo,5)}, ${fx(s.hi,5)}]: ${fx(s.hi-s.lo,5)} wide. Each step gives exactly one more bit.`:`Step ${istep}: the interval is [${fx(s.lo)}, ${fx(s.hi)}]. Try the middle, m = ${fx(s.m)}: ${ifn==='rec'?`m·a = ${fx(s.t)}`:`m² = ${fx(s.t)}`} is ${s.go?'≤':'>'} ${ifn==='rec'?'1':fx(ia)}, so keep the <b>${s.go?'upper':'lower'}</b> half.`;
+$('iTab').innerHTML=`<thead><tr><th>step</th><th>interval</th><th>mid</th><th>${ifn==='rec'?'mid·a':'mid²'}</th></tr></thead><tbody>${S.slice(0,istep+1).map((s,k)=>`<tr class="${k===istep?'hit':''}"><td>${s.end?'end':k}</td><td>[${fx(s.lo)}, ${fx(s.hi)}]</td><td>${s.end?'':fx(s.m)}</td><td>${s.end?'':fx(s.t)}</td></tr>`).join('')}</tbody>`;
+$('itake').innerHTML=`<b>Bisection</b> needs no multiplier for the update, only a comparison, and it always converges if the answer lies in the start interval. But it's slow: one bit per step.`}
+else{const g=ifn==='rec'?x=>1/x-ia:x=>1/(x*x)-ia,gp=ifn==='rec'?x=>-1/(x*x):x=>-2/(x*x*x);const xmax=Math.max(3,tv*2.2,ix0*1.2);const yr=Math.max(2,ia*1.6);
+const a=axes($('ip'),{x0:0,x1:xmax,y0:-yr,y1:yr*1.4,xt:Array.from({length:Math.floor(xmax)+1},(_,i)=>i),yt:[]});let h=a.g+`<path d="${a.path(g,0.01,xmax,400)}" fill="none" stroke="var(--ink)" stroke-width="3"/>`;
+h+=`<circle cx="${a.X(tv)}" cy="${a.Y(0)}" r="6" fill="var(--sage)"/><text x="${a.X(tv)}" y="${a.Y(0)+22}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--sage)" ${FONT}>${ifn==='rec'?'1/a':'1/√a'} = ${fx(tv,4)}</text>`;
+for(let k=0;k<istep&&k+1<S.length;k++){const x=S[k].x,y=g(x),xn=S[k+1].x,cur=k===istep-1;if(!isFinite(y)||x<=0)break;const op=cur?1:.35;
+h+=`<line x1="${a.X(x)}" y1="${a.Y(0)}" x2="${a.X(x)}" y2="${a.Y(Math.max(-yr,Math.min(yr*1.4,y)))}" stroke="var(--mute)" stroke-dasharray="3 3" opacity="${op}"/>`;
+const xe=Math.max(0,Math.min(xmax,xn));h+=`<line x1="${a.X(x)}" y1="${a.Y(Math.max(-yr*1.2,Math.min(yr*1.5,y)))}" x2="${a.X(xe)}" y2="${a.Y(Math.max(-yr*1.2,Math.min(yr*1.5,y+gp(x)*(xe-x))))}" stroke="var(--coral)" stroke-width="${cur?2.8:1.6}" opacity="${op}"/>`}
+S.slice(0,istep+1).forEach((s,k)=>{if(s.x>0&&s.x<xmax)h+=`<circle cx="${a.X(s.x)}" cy="${a.Y(0)}" r="${k===istep?7:4}" fill="${k===istep?'var(--butter)':'var(--blue)'}" stroke="var(--ink)" stroke-width="${k===istep?1.5:0}"/>`});
+$('ip').innerHTML=h;const s=S[istep],bad=!isFinite(s.x)||s.x<=0||Math.abs(s.x-tv)>Math.abs(S[0].x-tv)*4;
+const lim=ifn==='rec'?2/ia:Math.sqrt(3/ia);
+$('iCap').innerHTML=istep===0?`Start at x₀ = ${fx(ix0)}. The update is <span class="mono">${ifn==='rec'?'x ← x·(2 − a·x)':'x ← x/2·(3 − a·x²)'}</span>: only multiplies, no division. ${ix0>=lim?`<b style="color:var(--coral)">x₀ is too big (it must be below ${fx(lim,3)}), so this will diverge. Watch.</b>`:''}`:bad?`<b style="color:var(--coral)">Diverged!</b> The tangent shot off to the wrong side. Newton only converges if x₀ starts close enough (here below ${fx(lim,3)}).`:`Step ${istep}: follow the tangent down to the axis, giving x = ${fx(s.x,8)}. Error = ${Math.abs(s.x-tv).toExponential(1)}.${ifn==='sq'?` √a = a·x = ${fx(ia*s.x,8)}.`:''}`;
+$('iTab').innerHTML=`<thead><tr><th>i</th><th>xᵢ</th><th>error</th></tr></thead><tbody>${S.slice(0,istep+1).map((s,k)=>`<tr class="${k===istep?'hit':''}"><td>${k}</td><td>${isFinite(s.x)?fx(s.x,9):'∞'}</td><td>${isFinite(s.x)?Math.abs(s.x-tv).toExponential(1):'—'}</td></tr>`).join('')}</tbody>`;
+$('itake').innerHTML=`<b>Newton–Raphson</b> slides down the tangent of a function that is zero at the answer (${ifn==='rec'?'1/x − a':'1/x² − a, giving 1/√a; then √a = a·(1/√a)'}). Once close, the error is squared each step, so the correct digits double. Start too far away and it diverges, which is why hardware takes x₀ from a small table.`}
+$('iStep').textContent=`step ${istep} of ${S.length-1}`}
+seg('im',b=>{im=b.dataset.m;istep=0;iDraw()});seg('if',b=>{ifn=b.dataset.f;istep=0;iDraw()});
+$('ia').addEventListener('input',e=>{ia=+e.target.value;$('iaO').textContent=fx(ia,2);istep=0;iDraw()});
+$('ix0').addEventListener('input',e=>{ix0=+e.target.value;$('ix0O').textContent=fx(ix0,2);istep=0;iDraw()});
+$('iNext').onclick=()=>{istep++;iDraw()};$('iPrev').onclick=()=>{istep=Math.max(0,istep-1);iDraw()};$('iReset').onclick=()=>{istep=0;iDraw()};
+
+/* ---------- 3. CORDIC ---------- */
+let cm='rot',cA=30,cX=.3,cY=.8,cs=0,raf=0;const K=0.6072529350088813,NC=12,TH=Array.from({length:NC},(_,i)=>Math.atan(2**-i));
+function cRun(){const S=[];let x,y,z;if(cm==='rot'){x=K;y=0;z=cA*Math.PI/180}else{x=cX;y=cY;z=0}S.push({x,y,z});
+for(let i=0;i<NC;i++){const d=cm==='rot'?(z>=0?1:-1):(y<0?1:-1);const xn=x-d*y*2**-i,yn=y+d*x*2**-i;z=z-d*TH[i];x=xn;y=yn;S.push({x,y,z,d,i})}return S}
+function cDraw(anim){const S=cRun(),s=S[cs],p=S[Math.max(0,cs-1)];const R=cm==='rot'?1.15:Math.max(1.15,Math.hypot(S[NC].x,S[NC].y)*1.1);
+const svg=$('cp'),W=svg.parentNode.clientWidth||400,H=svg.parentNode.clientHeight,sz=Math.min(W,H),cx=W/2,cy=H/2,sc=(sz/2-16)/R;
+const P=(x,y)=>[cx+x*sc,cy-y*sc];svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+let h=`<line x1="${cx-R*sc}" y1="${cy}" x2="${cx+R*sc}" y2="${cy}" stroke="var(--mute)"/><line x1="${cx}" y1="${cy-R*sc}" x2="${cx}" y2="${cy+R*sc}" stroke="var(--mute)"/><circle cx="${cx}" cy="${cy}" r="${sc}" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+const tA=cm==='rot'?cA*Math.PI/180:Math.atan2(cY,cX);const[tx,ty]=P(Math.cos(tA)*R,Math.sin(tA)*R);
+h+=`<line x1="${cx}" y1="${cy}" x2="${tx}" y2="${ty}" stroke="var(--sage)" stroke-width="2.5" stroke-dasharray="6 5"/><text x="${tx}" y="${ty+(ty<cy?-6:16)}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--sage)" ${FONT}>${cm==='rot'?'target angle':'input vector'}</text>`;
+S.slice(0,cs).forEach(q=>{const[a,b]=P(q.x,q.y);h+=`<line x1="${cx}" y1="${cy}" x2="${a}" y2="${b}" stroke="var(--blue)" stroke-width="1.5" opacity=".25"/>`});
+h+=`<path id="cArc" fill="none" stroke="var(--butter)" stroke-width="5" stroke-linecap="round"/><line id="cV" x1="${cx}" y1="${cy}" stroke="var(--coral)" stroke-width="4" stroke-linecap="round"/><circle id="cT" r="6" fill="var(--coral)"/>`;
+svg.innerHTML=h;const setV=(x,y)=>{const[a,b]=P(x,y);$('cV').setAttribute('x2',a);$('cV').setAttribute('y2',b);$('cT').setAttribute('cx',a);$('cT').setAttribute('cy',b)};
+const arc=(a0,a1)=>{if(cs===0){$('cArc').setAttribute('d','');return}const r=Math.min(.42,R*.38)*sc,[x0,y0]=[cx+r*Math.cos(a0),cy-r*Math.sin(a0)],[x1,y1]=[cx+r*Math.cos(a1),cy-r*Math.sin(a1)];$('cArc').setAttribute('d',`M${x0} ${y0} A${r} ${r} 0 0 ${a1>a0?0:1} ${x1} ${y1}`)};
+cancelAnimationFrame(raf);const a0=Math.atan2(p.y,p.x),a1=Math.atan2(s.y,s.x),l0=Math.hypot(p.x,p.y),l1=Math.hypot(s.x,s.y);
+if(anim&&!reduce&&cs>0){const t0=performance.now();const st=n=>{const t=Math.min(1,(n-t0)/650),e=1-Math.pow(1-t,3),a=a0+(a1-a0)*e,l=l0+(l1-l0)*e;setV(l*Math.cos(a),l*Math.sin(a));arc(a0,a);if(t<1)raf=requestAnimationFrame(st)};raf=requestAnimationFrame(st)}else{setV(s.x,s.y);arc(a0,a1)}
+const deg=v=>fx(v*180/Math.PI,2)+'°';
+if(cs===0)$('cCap').innerHTML=cm==='rot'?`Start with the vector (K, 0) = (${fx(K,5)}, 0) and z = ${cA}°, the angle still to rotate. After 12 steps x → cos, y → sin.`:`Start with the vector (${cX}, ${cY}) and z = 0. Rotate it down onto the x-axis (y → 0), and z collects the angle while x grows to the length / K.`;
+else{const dTxt=s.d>0?'anticlockwise (d = +1)':'clockwise (d = −1)';$('cCap').innerHTML=`Step ${s.i}: ${cm==='rot'?`z was ${deg(p.z)}, so rotate ${dTxt}`:`y was ${fx(p.y)}, so rotate ${dTxt}`} by atan(2<sup>−${s.i}</sup>) = ${deg(TH[s.i])}. ${cm==='rot'?`Remaining z = ${deg(s.z)}.`:`Angle so far z = ${deg(s.z)}.`}`}
+$('cEq').innerHTML=cs===0?'x, y, z loaded':`x ← x ${s.d>0?'−':'+'} (y &gt;&gt; ${s.i}) = ${fx(s.x,5)}<br>y ← y ${s.d>0?'+':'−'} (x &gt;&gt; ${s.i}) = ${fx(s.y,5)}<br>z ← z ${s.d>0?'−':'+'} ${fx(TH[s.i],5)} = ${fx(s.z,5)}`;
+$('cTab').innerHTML=`<thead><tr><th>i</th><th>θᵢ</th><th>d</th><th>x</th><th>y</th><th>z</th></tr></thead><tbody>${S.slice(1,cs+1).map(q=>`<tr class="${q.i===cs-1?'hit':''}"><td>${q.i}</td><td>${fx(TH[q.i]*180/Math.PI,2)}°</td><td>${q.d>0?'+1':'−1'}</td><td>${fx(q.x,4)}</td><td>${fx(q.y,4)}</td><td>${fx(q.z,4)}</td></tr>`).join('')}</tbody>`;
+const e=S[cs];$('cRes').innerHTML=cm==='rot'?`<div class="st">cos ${cA}° ≈ x<b>${fx(e.x,5)}</b></div><div class="st">sin ${cA}° ≈ y<b>${fx(e.y,5)}</b></div><div class="st">exact cos / sin<b style="font-size:15px">${fx(Math.cos(cA*Math.PI/180),5)} / ${fx(Math.sin(cA*Math.PI/180),5)}</b></div>`:`<div class="st">length ≈ K·x<b>${fx(K*e.x,5)}</b></div><div class="st">angle ≈ z<b>${deg(e.z)}</b></div><div class="st">exact<b style="font-size:15px">${fx(Math.hypot(cX,cY),5)} / ${deg(Math.atan2(cY,cX))}</b></div>`;
+$('cNext').disabled=cs>=NC}
+seg('cm',b=>{cm=b.dataset.m;cs=0;$('cAL').hidden=cm!=='rot';$('cXL').hidden=$('cYL').hidden=cm==='rot';cDraw()});
+$('cA').addEventListener('input',e=>{cA=+e.target.value;$('cAO').textContent=cA+'°';cs=0;cDraw()});
+$('cX').addEventListener('input',e=>{cX=+e.target.value;$('cXO').textContent=fx(cX,2);cs=0;cDraw()});
+$('cY').addEventListener('input',e=>{cY=+e.target.value;$('cYO').textContent=fx(cY,2);cs=0;cDraw()});
+$('cNext').onclick=()=>{if(cs<NC){cs++;cDraw(true)}};$('cPrev').onclick=()=>{cs=Math.max(0,cs-1);cDraw()};$('cReset').onclick=()=>{cs=0;cDraw()};$('cAll').onclick=()=>{cs=NC;cDraw()};
+
+/* ---------- 4. tables ---------- */
+let qA=130,sN=4,sm='u';
+function qDraw(){const a=axes($('qp'),{x0:0,x1:360,y0:-1.2,y1:1.2,xt:[0,90,180,270,360],yt:[-1,0,1],xf:t=>t+'°'});const s=d=>Math.sin(d*Math.PI/180);
+const q=Math.floor(qA/90),r=qA%90,idx=q%2?90-r:r,neg=q>=2;
+let h=a.g+`<rect x="${a.X(0)}" y="${a.T}" width="${a.X(90)-a.X(0)}" height="${a.H-a.T-a.B}" fill="var(--butter)" opacity=".25"/><text x="${a.X(45)}" y="${a.T+14}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--sub)" ${FONT}>stored in ROM</text>`;
+h+=`<path d="${a.path(s,0,360)}" fill="none" stroke="var(--line)" stroke-width="3"/><path d="${a.path(s,0,90)}" fill="none" stroke="var(--ink)" stroke-width="3.5"/>`;
+h+=`<line x1="${a.X(idx)}" y1="${a.Y(s(idx))}" x2="${a.X(qA)}" y2="${a.Y(s(qA))}" stroke="var(--coral)" stroke-width="1.8" stroke-dasharray="5 4"/>`;
+h+=`<circle cx="${a.X(idx)}" cy="${a.Y(s(idx))}" r="6" fill="var(--butter)" stroke="var(--ink)" stroke-width="1.5"/><circle cx="${a.X(qA)}" cy="${a.Y(s(qA))}" r="7" fill="var(--coral)"/>`;
+$('qp').innerHTML=h;$('qCap').innerHTML=`sin ${qA}° is in quarter ${q+1}. ${q%2?`Mirror it: look up 90° − ${r}° = ${idx}°.`:`Look up ${idx}° directly.`} ${neg?'Then flip the sign. ':''}Result: ${neg?'−':''}${fx(s(idx),4)}. For cos, add 90° first. A quarter table is 4× smaller.`}
+function sDraw(){const f=Math.sqrt,b=[0];if(sm==='u'){for(let i=1;i<=sN;i++)b.push(i/sN)}else{for(let i=sN-1;i>=0;i--)b.push(2**-i)}
+const segf=x=>{let k=0;while(k<sN-1&&x>b[k+1])k++;const x0=b[k],x1=b[k+1];return f(x0)+(f(x1)-f(x0))*(x-x0)/(x1-x0)};
+const a=axes($('sp'),{x0:0,x1:1,y0:0,y1:1.05,xt:[0,.25,.5,.75,1],yt:[0,.5,1]});
+let h=a.g+b.slice(1,-1).map(x=>`<line x1="${a.X(x)}" y1="${a.T}" x2="${a.X(x)}" y2="${a.H-a.B}" stroke="var(--butter)" stroke-width="2"/>`).join('');
+h+=`<path d="${a.path(f,0,1,400)}" fill="none" stroke="var(--ink)" stroke-width="3"/><path d="${a.path(segf,0,1,800)}" fill="none" stroke="var(--coral)" stroke-width="2.5" stroke-dasharray="7 5"/>`;
+h+=b.map(x=>`<circle cx="${a.X(x)}" cy="${a.Y(f(x))}" r="3.5" fill="var(--coral)"/>`).join('');
+$('sp').innerHTML=h;let mx=0;for(let i=0;i<=4000;i++){const x=i/4000;mx=Math.max(mx,Math.abs(segf(x)-f(x)))}$('sE').textContent=fx(mx,4);$('sC').textContent=`${2*sN} (${sN} × slope, offset)`}
+$('qA').addEventListener('input',e=>{qA=+e.target.value;$('qAO').textContent=qA+'°';qDraw()});
+$('sN').addEventListener('input',e=>{sN=+e.target.value;$('sNO').textContent=sN;sDraw()});seg('sm',b=>{sm=b.dataset.m;sDraw()});
+
+function all(){drawPoly();iDraw();cDraw();qDraw();sDraw()}
+let rt=0;const ro=new ResizeObserver(()=>{cancelAnimationFrame(rt);rt=requestAnimationFrame(all)});['pp','ip','cp','qp','sp'].forEach(id=>ro.observe($(id).parentNode));
+all();
+}
+</script>
+</body>
+</html>
