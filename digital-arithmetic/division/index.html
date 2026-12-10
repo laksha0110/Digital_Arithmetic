@@ -12,7 +12,7 @@
    PICTURE: the live register board — bits physically slide, subtract and restore.
    COLOUR and TYPE: cobalt title strip, white, ink, pale cobalt zones; Space Grotesk + Inter + JetBrains Mono.
    LAYOUT: title strip with inputs, then the board with pseudo-code beside it, then trace tables, then the why and a checklist. */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0e1220,#e7eaf6);--sub:light-dark(#4a5068,#a3aac4);--mute:light-dark(#6b7189,#7e86a3);--cob:light-dark(#1240e0,#6f8cff);--pale:light-dark(#eef2ff,#121933);--card:light-dark(#ffffff,#0f1426);--line:light-dark(#d5dcf2,#252e52);--neg:light-dark(#c1272d,#ff7b7b);--negbg:light-dark(#fde8e8,#3a1418);--newbg:light-dark(#dbe4ff,#1c2a66);--fix:light-dark(#fff3d1,#33290c);--fixl:light-dark(#e0b64a,#7a6220);--ok:light-dark(#127a3c,#6fdc97);--okbg:light-dark(#e2f6e9,#0f2c1b)}
+:root{color-scheme:dark;--bg:light-dark(#f5f7fa,#07090d);--ink:light-dark(#0d1117,#e6edf3);--sub:light-dark(#4b5563,#9aa7b4);--mute:light-dark(#6b7280,#6b7785);--cob:light-dark(#08878a,#3ddbd9);--pale:light-dark(#eef2f6,rgba(255,255,255,.03));--card:light-dark(rgba(255,255,255,.92),rgba(15,21,29,.86));--line:light-dark(#d5dde6,#1d2733);--neg:light-dark(#cf222e,#ff6b6b);--negbg:light-dark(#fde2e2,rgba(255,107,107,.13));--newbg:light-dark(#d5f3f2,rgba(61,219,217,.16));--fix:light-dark(#fff3d1,#33290c);--fixl:light-dark(#d4a72c,#9e7a1c);--ok:light-dark(#1a7f37,#7ee787);--okbg:light-dark(#dcf3e3,rgba(126,231,135,.12));--gridbg:light-dark(rgba(13,17,23,.05),rgba(110,190,255,.05));--onacc:light-dark(#ffffff,#03201f);--glow:light-dark(#e2f6f6,rgba(61,219,217,.11))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -356,5 +356,22 @@ algo=location.hash==='#non-restoring'?'non-restoring':'restoring';
 load();
 }
 </script>
+<style id="theme">
+body{background:radial-gradient(1100px 520px at 78% -8%,light-dark(rgba(8,135,138,.08),rgba(61,219,217,.11)),transparent 62%),linear-gradient(var(--gridbg) 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,var(--gridbg) 1px,transparent 1px) 0 0/48px 48px,var(--bg)!important}
+h1,h2,h3{letter-spacing:-.02em}h1{letter-spacing:-.035em}
+.top{background:transparent!important;color:var(--ink)!important}
+.top p{color:var(--sub)!important}
+.top label{color:var(--sub)!important}
+.top input{background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:8px!important}
+.tabs{background:var(--pale)!important;border:1px solid var(--line);border-radius:10px!important}
+.tab{color:var(--sub)!important;border-radius:7px!important;font-weight:500!important}
+.tab[aria-selected=true]{background:var(--glow)!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--cob)}
+#err{color:var(--neg)!important}
+.home{color:var(--cob)!important}
+.btn{border-radius:8px!important}.btn:hover{border-color:var(--cob)!important}
+.btn.pri{color:var(--onacc)!important;font-weight:600}
+.stage,.code,.stat,.eqr,.card,.calc{border-radius:14px!important}
+.code{border:1px solid var(--line)}
+</style>
 </body>
 </html>

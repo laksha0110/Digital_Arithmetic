@@ -6,45 +6,48 @@
 <title>Elementary functions · I should be studying</title>
 <meta name="description" content="How hardware computes e^x, 1/x, √x, sin and cos: polynomial approximation, bisection, Newton–Raphson, CORDIC and lookup tables, with live diagrams.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600&family=Nunito:wght@400;600;700&family=Caveat:wght@600&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
-/* VOICE: warm, self-aware tutor; short explanations, the diagrams do the talking.
-   IDEA: a maths notebook where every graph is alive: curves bend, tangents slide, vectors rotate.
-   PICTURE: one live plot per method, at the top of its section.
-   COLOUR and TYPE: ink blue, butter, coral, sage on dot-grid paper; Sora + Nunito + Caveat + JetBrains Mono.
+/* VOICE: calm, precise, a little futuristic; short explanations, the diagrams do the talking.
+   IDEA: an instrument console / oscilloscope: dark glass panels over a blueprint grid, live traces.
+   PICTURE: one live plot per method, like a scope screen, at the top of its section.
+   COLOUR and TYPE: graphite with cyan signal, coral for error, green for the true answer; Space Grotesk + Inter + JetBrains Mono.
    LAYOUT: nav, title, section links, four short sections (idea, live diagram, takeaway), summary table. */
-:root{color-scheme:light dark;--bg:light-dark(#f5f8fc,#0f1830);--dotc:light-dark(#d3dceb,#223156);--ink:light-dark(#1f3358,#e9eefb);--sub:light-dark(#53627f,#aab6d3);--mute:light-dark(#76839c,#7f8cab);--card:light-dark(#ffffff,#16224a);--line:light-dark(#dfe6f1,#2a3a68);--grid:light-dark(#eef2f8,#1d2a55);--blue:light-dark(#2f5597,#7aa2f7);--bluebg:light-dark(#dce7fb,#1f3170);--butter:#ffd166;--glow:light-dark(#fff4d6,#3a3214);--coral:light-dark(#d9483f,#ff8a80);--coralbg:light-dark(#fde3e1,#4a1f2a);--sage:light-dark(#3f8a55,#8fd3a3);--sagebg:light-dark(#e0f1e5,#173a2a);--wall:light-dark(#e6eefa,#16234a)}
+:root{color-scheme:dark;--bg:light-dark(#f5f7fa,#07090d);--ink:light-dark(#0d1117,#e6edf3);--sub:light-dark(#4b5563,#9aa7b4);--mute:light-dark(#6b7280,#6b7785);--card:light-dark(rgba(255,255,255,.88),rgba(15,21,29,.82));--line:light-dark(#d5dde6,#1d2733);--grid:light-dark(#e8edf3,#141c26);--gridbg:light-dark(rgba(13,17,23,.05),rgba(110,190,255,.05));--blue:light-dark(#0969da,#58a6ff);--bluebg:light-dark(#ddeafc,rgba(88,166,255,.14));--butter:light-dark(#08878a,#3ddbd9);--glow:light-dark(#e2f4f4,rgba(61,219,217,.10));--coral:light-dark(#cf222e,#ff6b6b);--coralbg:light-dark(#fde2e2,rgba(255,107,107,.12));--sage:light-dark(#1a7f37,#7ee787);--sagebg:light-dark(#dcf3e3,rgba(126,231,135,.12));--wall:light-dark(#eef2f6,rgba(255,255,255,.035));--onacc:light-dark(#ffffff,#03201f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;color:var(--ink);font:17px/1.6 Nunito,system-ui,sans-serif;overflow-x:clip;background-color:var(--bg);background-image:radial-gradient(var(--dotc) 1.2px,transparent 1.3px);background-size:22px 22px}
-h1,h2,h3{font-family:Sora,Nunito,sans-serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;background:radial-gradient(1100px 520px at 78% -8%,light-dark(rgba(8,135,138,.08),rgba(61,219,217,.11)),transparent 62%),linear-gradient(var(--gridbg) 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,var(--gridbg) 1px,transparent 1px) 0 0/48px 48px,var(--bg)}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.06;letter-spacing:-.02em;text-wrap:balance;margin:0}
 h2{font-size:clamp(26px,3.2vw,36px);margin-bottom:8px}
 .wrap{max-width:1180px;margin:0 auto}.band{padding:clamp(26px,3.6vw,50px) max(5vw,16px)}
-.hand{font-family:Caveat,cursive;font-weight:600}.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
 .lead{color:var(--sub);max-width:68ch;margin:0 0 18px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;padding:0 16px;border-radius:999px;font:700 15px Nunito,sans-serif;cursor:pointer;border:2px solid var(--ink);color:var(--ink);background:transparent}
-.btn.fill{background:var(--ink);color:var(--bg)}
-a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--coral);outline-offset:3px}
-.seg{display:inline-flex;flex-wrap:wrap;gap:4px;background:var(--wall);padding:4px;border-radius:22px}
-.seg button{min-height:40px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:var(--sub);font:700 14px Nunito,sans-serif;cursor:pointer}
-.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(20,40,80,.15)}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:clamp(14px,2.4vw,24px)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;padding:0 16px;border-radius:8px;font:500 15px Inter,sans-serif;cursor:pointer;border:1px solid var(--line);color:var(--ink);background:var(--card);transition:border-color .2s}
+.btn:hover{border-color:var(--butter)}
+.btn.fill{background:var(--butter);color:var(--onacc);border-color:var(--butter);font-weight:600}
+.btn:disabled{opacity:.4;cursor:default}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--butter);outline-offset:3px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:2px;background:var(--wall);border:1px solid var(--line);padding:3px;border-radius:10px}
+.seg button{min-height:38px;padding:0 14px;border:0;border-radius:7px;background:transparent;color:var(--sub);font:500 14px Inter,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--glow);color:var(--ink);box-shadow:inset 0 0 0 1px var(--butter)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2.4vw,24px);backdrop-filter:blur(6px)}
 .ctrls{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-bottom:12px}
-.sl{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;color:var(--sub)}
-.sl input[type=range]{width:150px;accent-color:var(--coral)}
-.sl output{font:500 14px "JetBrains Mono",monospace;color:var(--ink);min-width:5ch}
+.sl{display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:500;color:var(--sub)}
+.sl input[type=range]{width:150px;accent-color:var(--butter)}
+.sl output{font:500 14px "JetBrains Mono",monospace;color:var(--butter);min-width:5ch}
 .pl{position:relative;width:100%}.pl svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
-.st{background:var(--wall);border-radius:12px;padding:8px 14px;font-size:14px;color:var(--sub)}
-.st b{display:block;font:600 18px Sora,sans-serif;color:var(--ink)}
-.take{margin-top:16px;border-left:4px solid var(--butter);padding:6px 0 6px 14px;border-radius:0;font-size:16px}
+.st{background:var(--wall);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:13px;color:var(--sub)}
+.st b{display:block;font:500 17px "JetBrains Mono",monospace;color:var(--ink)}
+.take{margin-top:16px;border-left:2px solid var(--butter);padding:4px 0 4px 14px;font-size:15.5px;color:var(--sub)}
 .take b{color:var(--ink)}
-.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;font-weight:700;color:var(--sub);margin-top:6px}
-.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--sub);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:2px;vertical-align:middle;margin-right:6px}
 .two{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:960px){.two{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}}
 .mini{width:100%;border-collapse:collapse;font-size:14px}
-.mini th{text-align:left;color:var(--mute);font-weight:700;font-size:12px;border-bottom:2px solid var(--ink);padding:6px 8px}
+.mini th{text-align:left;color:var(--mute);font-weight:500;font-size:12px;border-bottom:1px solid var(--line);padding:6px 8px}
 .mini td{padding:6px 8px;border-bottom:1px solid var(--line);font-family:"JetBrains Mono",monospace;font-size:13px;white-space:nowrap}
 .mini tr.hit td{background:var(--glow)}
 .scroll{overflow-x:auto}
@@ -55,36 +58,36 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 
 <style>
 nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:18px;padding-bottom:0}
-.logo{display:flex;align-items:center;gap:10px;font:600 19px Sora,sans-serif;color:var(--ink);text-decoration:none}
-.logo i{width:34px;height:34px;border-radius:10px;background:var(--butter);display:grid;place-items:center;font-style:normal;color:#1f3358;transform:rotate(-6deg)}
-.crumb{font-weight:700;color:var(--sub);font-size:15px}
+.logo{display:flex;align-items:center;gap:10px;font:600 17px "Space Grotesk",sans-serif;color:var(--ink);text-decoration:none;letter-spacing:-.01em}
+.logo i{width:30px;height:30px;border-radius:8px;border:1px solid var(--butter);display:grid;place-items:center;font:500 16px "JetBrains Mono",monospace;font-style:normal;color:var(--butter);background:var(--glow)}
+.crumb{font-size:14px;color:var(--mute)}
 .crumb a{color:var(--sub);text-decoration:none;display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
-.head{padding-top:clamp(18px,3vw,30px);padding-bottom:6px}
-.head h1{font-size:clamp(34px,5vw,52px)}
-.head h1 span{position:relative;white-space:nowrap}
-.head h1 span::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.06em;height:.3em;background:var(--butter);opacity:.7;z-index:-1;border-radius:4px;transform:rotate(-1deg)}
-.aside{font-size:clamp(24px,3vw,30px);color:var(--coral);margin:4px 0 0;transform:rotate(-1.5deg);transform-origin:left}
-.head p.l{color:var(--sub);font-size:18px;max-width:68ch;margin:14px 0 0}
+.crumb a:hover{color:var(--butter)}
+.head{padding-top:clamp(26px,4vw,52px);padding-bottom:6px}
+.head h1{font-size:clamp(38px,5.6vw,62px);letter-spacing:-.035em}
+.kicker{font:400 15px "JetBrains Mono",monospace;color:var(--butter);margin:14px 0 0}
+.head p.l{color:var(--sub);font-size:17.5px;max-width:66ch;margin:14px 0 0}
 .toc{display:flex;gap:8px;overflow-x:auto;padding:4px 0}
-.toc a{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700;font-size:15px}
-.toc a b{width:24px;height:24px;border-radius:50%;background:var(--butter);color:#1f3358;display:grid;place-items:center;font-size:13px}
+.toc a{flex:none;display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border-radius:8px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:500;font-size:14.5px;transition:border-color .2s}
+.toc a:hover{border-color:var(--butter)}
+.toc a b{font:500 12px "JetBrains Mono",monospace;color:var(--butter)}
 html{scroll-padding-top:20px}
 </style>
 <nav class="band wrap" aria-label="Main">
-  <a class="logo" href="../../"><i aria-hidden="true">✎</i>i should be studying</a>
+  <a class="logo" href="../../"><i aria-hidden="true">∫</i>i should be studying</a>
   <div class="crumb"><a href="../../">Home</a> / <a href="../">Digital arithmetic</a> / <span>Elementary functions</span></div>
 </nav>
 <header class="band wrap head">
-  <h1>Elementary <span>functions</span></h1>
-  <p class="aside hand">(how a chip does sin, eˣ, 1/x and √x)</p>
+  <h1>Elementary functions</h1>
+  <p class="kicker">sin · cos · eˣ · 1/x · √x  →  in hardware</p>
   <p class="l">Hardware only really has adders, shifters, multipliers and memory. To get functions like eˣ or sin, it approximates them, and "good enough" is usually the goal. There are four families of tricks. Each section below has a live diagram: play with it.</p>
-  <div class="toc" style="margin-top:18px"><a href="#poly"><b>1</b>Polynomials</a><a href="#iter"><b>2</b>Bisection and Newton</a><a href="#cordic"><b>3</b>CORDIC</a><a href="#tables"><b>4</b>Tables</a></div>
+  <div class="toc" style="margin-top:18px"><a href="#poly"><b>f₁</b>Polynomials</a><a href="#iter"><b>f₂</b>Bisection and Newton</a><a href="#cordic"><b>f₃</b>CORDIC</a><a href="#tables"><b>f₄</b>Tables</a></div>
 </header>
 
 <main>
 <!-- ============ 1. POLYNOMIALS ============ -->
 <section class="band wrap" id="poly">
-  <h2>1. Polynomial approximation</h2>
+  <h2>Polynomial approximation</h2>
   <p class="lead">Replace the function with a polynomial a₀ + a₁x + a₂x² + …, which needs only multiplies and adds. The methods differ in how they choose the coefficients, which decides where the error ends up. Here everything approximates eˣ on [−1, 1].</p>
   <div class="panel">
     <div class="ctrls">
@@ -100,16 +103,16 @@ html{scroll-padding-top:20px}
   <div class="panel" style="margin-top:18px">
     <h3 style="font-size:19px;margin-bottom:6px">Mapping it to hardware (degree 3)</h3>
     <div class="scroll"><table class="mini"><thead><tr><th>Scheme</th><th>Formula</th><th>Ops</th><th>Steps in a row</th><th>Good for</th></tr></thead><tbody>
-      <tr><td style="font-family:Nunito,sans-serif">Direct</td><td>a₀ + a₁x + a₂x·x + a₃x·x·x</td><td>5 ×, 3 +</td><td>5</td><td style="font-family:Nunito,sans-serif">simple, but many multipliers</td></tr>
-      <tr><td style="font-family:Nunito,sans-serif">Horner</td><td>a₀ + x(a₁ + x(a₂ + x·a₃))</td><td>3 ×, 3 +</td><td>6</td><td style="font-family:Nunito,sans-serif">fewest operations, one long chain</td></tr>
-      <tr><td style="font-family:Nunito,sans-serif">Estrin</td><td>(a₃x + a₂)·x² + (a₁x + a₀)</td><td>4 ×, 3 +</td><td>4</td><td style="font-family:Nunito,sans-serif">parallel pairs, pipelining</td></tr>
+      <tr><td style="font-family:Inter,sans-serif">Direct</td><td>a₀ + a₁x + a₂x·x + a₃x·x·x</td><td>5 ×, 3 +</td><td>5</td><td style="font-family:Inter,sans-serif">simple, but many multipliers</td></tr>
+      <tr><td style="font-family:Inter,sans-serif">Horner</td><td>a₀ + x(a₁ + x(a₂ + x·a₃))</td><td>3 ×, 3 +</td><td>6</td><td style="font-family:Inter,sans-serif">fewest operations, one long chain</td></tr>
+      <tr><td style="font-family:Inter,sans-serif">Estrin</td><td>(a₃x + a₂)·x² + (a₁x + a₀)</td><td>4 ×, 3 +</td><td>4</td><td style="font-family:Inter,sans-serif">parallel pairs, pipelining</td></tr>
     </tbody></table></div>
   </div>
 </section>
 
 <!-- ============ 2. ITERATIVE ============ -->
 <section class="band wrap" id="iter" style="padding-top:0">
-  <h2>2. Iterative: bisection and Newton–Raphson</h2>
+  <h2>Iterative: bisection and Newton–Raphson</h2>
   <p class="lead">Instead of computing the answer directly, guess and refine. Both methods use the easy inverse operation: to find 1/a, check whether x·a = 1. Bisection halves an interval each step. Newton follows the tangent and roughly doubles the correct digits each step, but it needs a good start.</p>
   <div class="panel">
     <div class="ctrls">
@@ -130,7 +133,7 @@ html{scroll-padding-top:20px}
 
 <!-- ============ 3. CORDIC ============ -->
 <section class="band wrap" id="cordic" style="padding-top:0">
-  <h2>3. CORDIC: only shifts and adds</h2>
+  <h2>CORDIC: only shifts and adds</h2>
   <p class="lead">Rotate a vector towards the target angle in steps of fixed size θᵢ = atan(2⁻ⁱ): 45°, 26.6°, 14.0°, and so on. Because tan θᵢ = 2⁻ⁱ, each step is just a shift and an add. The direction dᵢ = ±1 is chosen so the leftover angle z goes to 0.</p>
   <div class="panel">
     <div class="ctrls">
@@ -152,16 +155,16 @@ html{scroll-padding-top:20px}
     <div class="stats" id="cRes"></div>
     <p class="take"><b>Why it's cheap:</b> multiplying by 2⁻ⁱ is a shift by i bits, and the angles atan(2⁻ⁱ) come from a small table. The stretch factor K ≈ 0.60725 is the same for every input, so it's applied once: start rotation with x₀ = K, or multiply the length by K at the end. Some slides write the sign rule the other way round. What matters is that dᵢ always pushes z (or y) towards 0.</p>
     <div class="scroll" style="margin-top:14px"><table class="mini"><thead><tr><th>Mode</th><th>m</th><th>Rotation gives</th><th>Vectoring gives</th></tr></thead><tbody>
-      <tr><td style="font-family:Nunito,sans-serif">Circular</td><td>1</td><td>cos z, sin z</td><td>√(x² + y²), atan(y/x)</td></tr>
-      <tr><td style="font-family:Nunito,sans-serif">Linear</td><td>0</td><td>y + x·z (multiply)</td><td>z + y/x (divide)</td></tr>
-      <tr><td style="font-family:Nunito,sans-serif">Hyperbolic</td><td>−1</td><td>cosh, sinh → eˣ</td><td>atanh → ln, √</td></tr>
+      <tr><td style="font-family:Inter,sans-serif">Circular</td><td>1</td><td>cos z, sin z</td><td>√(x² + y²), atan(y/x)</td></tr>
+      <tr><td style="font-family:Inter,sans-serif">Linear</td><td>0</td><td>y + x·z (multiply)</td><td>z + y/x (divide)</td></tr>
+      <tr><td style="font-family:Inter,sans-serif">Hyperbolic</td><td>−1</td><td>cosh, sinh → eˣ</td><td>atanh → ln, √</td></tr>
     </tbody></table></div>
   </div>
 </section>
 
 <!-- ============ 4. TABLES ============ -->
 <section class="band wrap" id="tables" style="padding-top:0">
-  <h2>4. Table-based methods</h2>
+  <h2>Table-based methods</h2>
   <p class="lead">Precompute the answers and store them in ROM. A lookup takes one cycle and is very accurate, but the table doubles in size with every extra input bit. Two tricks keep it small: use the function's symmetry, and store only a few segments with a simple polynomial in each.</p>
   <div class="two">
     <div class="panel">
@@ -182,7 +185,7 @@ html{scroll-padding-top:20px}
 </section>
 
 <style>
-.sum td{white-space:normal;font-family:Nunito,sans-serif;font-size:15px}
+.sum td{white-space:normal;font-family:Inter,sans-serif;font-size:14.5px}
 </style>
 <section class="band wrap" style="padding-top:0">
   <h2>Which one when?</h2>
@@ -198,7 +201,7 @@ html{scroll-padding-top:20px}
 
 <footer class="band wrap" style="padding-top:6px;padding-bottom:36px;text-align:center">
   <a href="../" style="color:var(--sub);font-weight:700;text-decoration:none;display:inline-flex;min-height:44px;align-items:center">← Back to Digital arithmetic</a>
-  <div class="hand" style="font-size:24px;color:var(--sub)">approximately done. good enough is the whole point ♥</div>
+  <div class="mono" style="font-size:13px;color:var(--mute);margin-top:4px">// approximately done. good enough is the whole point.</div>
 </footer>
 
 <script>
@@ -207,7 +210,7 @@ const $=id=>document.getElementById(id);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fx=(v,d=4)=>String(parseFloat((+v).toFixed(d)));
 const seg=(id,cb)=>document.querySelectorAll(`#${id} button`).forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll(`#${id} button`).forEach(x=>x.setAttribute('aria-pressed',x===b));cb(b)}));
-const FONT='font-family="Nunito,sans-serif"';
+const FONT='font-family="JetBrains Mono,monospace"';
 function axes(svg,o){const W=svg.parentNode.clientWidth||600,H=svg.parentNode.clientHeight;const L=o.L??40,R=12,T=10,B=26;
 const X=v=>L+(v-o.x0)/(o.x1-o.x0)*(W-L-R),Y=v=>T+(o.y1-v)/(o.y1-o.y0)*(H-T-B);let g='';
 (o.xt||[]).forEach(t=>{g+=`<line x1="${X(t)}" y1="${T}" x2="${X(t)}" y2="${H-B}" stroke="var(--grid)"/><text x="${X(t)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--sub)" ${FONT}>${o.xf?o.xf(t):t}</text>`});

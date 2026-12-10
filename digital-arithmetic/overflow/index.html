@@ -6,23 +6,23 @@
 <title>Overflow: signed vs unsigned · I should be studying</title>
 <meta name="description" content="Signed and unsigned overflow, animated: flip bits, watch the number wheel wrap around, see the carries and the C, V, N, Z flags, then practise.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600&family=Nunito:wght@400;600;700&family=Caveat:wght@600&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
 /* VOICE: warm, self-aware tutor; overflow is the sneaky bug that wraps around silently.
    IDEA: a clock face / odometer for bits: the same wheel read two ways, with two different "wrap" lines.
    PICTURE: the number wheel, outer ring unsigned, inner ring signed, with walks that cross (or don't cross) each wrap line.
-   COLOUR and TYPE: ink blue, butter, coral, sage on dot-grid paper. Blue = unsigned, coral = signed. Sora + Nunito + Caveat + JetBrains Mono.
+   COLOUR and TYPE: ink blue, butter, coral, sage on dot-grid paper. Blue = unsigned, coral = signed. Space Grotesk + Inter + Caveat + JetBrains Mono.
    LAYOUT: nav, title + key idea, bit inputs, wheel + column adder + flags, rules, practice quiz, checklist. */
-:root{color-scheme:light dark;--bg:light-dark(#f5f8fc,#0f1830);--dotc:light-dark(#d3dceb,#223156);--ink:light-dark(#1f3358,#e9eefb);--sub:light-dark(#53627f,#aab6d3);--mute:light-dark(#76839c,#7f8cab);--card:light-dark(#ffffff,#16224a);--line:light-dark(#dfe6f1,#2a3a68);--blue:light-dark(#2f5597,#7aa2f7);--bluebg:light-dark(#dce7fb,#1f3170);--butter:#ffd166;--glow:light-dark(#fff4d6,#3a3214);--coral:light-dark(#d9483f,#ff8a80);--coralbg:light-dark(#fde3e1,#4a1f2a);--sage:light-dark(#3f8a55,#8fd3a3);--sagebg:light-dark(#e0f1e5,#173a2a);--wall:light-dark(#e6eefa,#16234a)}
+:root{color-scheme:dark;--bg:light-dark(#f5f7fa,#07090d);--dotc:transparent;--ink:light-dark(#0d1117,#e6edf3);--sub:light-dark(#4b5563,#9aa7b4);--mute:light-dark(#6b7280,#6b7785);--card:light-dark(rgba(255,255,255,.9),rgba(15,21,29,.84));--line:light-dark(#d5dde6,#1d2733);--grid:light-dark(#e8edf3,#141c26);--gridbg:light-dark(rgba(13,17,23,.05),rgba(110,190,255,.05));--blue:light-dark(#0969da,#58a6ff);--bluebg:light-dark(#ddeafc,rgba(88,166,255,.15));--butter:light-dark(#7fe3e0,#3ddbd9);--glow:light-dark(#e2f6f6,rgba(61,219,217,.11));--coral:light-dark(#cf222e,#ff6b6b);--coralbg:light-dark(#fde2e2,rgba(255,107,107,.13));--sage:light-dark(#1a7f37,#7ee787);--sagebg:light-dark(#dcf3e3,rgba(126,231,135,.12));--wall:light-dark(#eef2f6,rgba(255,255,255,.04));--acc:light-dark(#08878a,#3ddbd9);--onacc:light-dark(#ffffff,#03201f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;color:var(--ink);font:17px/1.6 Nunito,system-ui,sans-serif;overflow-x:clip;background-color:var(--bg);background-image:radial-gradient(var(--dotc) 1.2px,transparent 1.3px);background-size:22px 22px}
-h1,h2,h3{font-family:Sora,Nunito,sans-serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+body{margin:0;color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;background-color:var(--bg);background-image:radial-gradient(var(--dotc) 1.2px,transparent 1.3px);background-size:22px 22px}
+h1,h2,h3{font-family:Space Grotesk,Inter,sans-serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
 h2{font-size:clamp(26px,3.2vw,36px);margin-bottom:8px}
 .wrap{max-width:1200px;margin:0 auto}.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
-.hand{font-family:Caveat,cursive;font-weight:600}.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.hand{font-family:JetBrains Mono,monospace;font-weight:600}.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
 .lead{color:var(--sub);max-width:66ch;margin:0 0 24px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;padding:0 16px;border-radius:999px;font:700 15px Nunito,sans-serif;cursor:pointer;border:2px solid var(--ink);color:var(--ink);background:transparent}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;padding:0 16px;border-radius:999px;font:700 15px Inter,sans-serif;cursor:pointer;border:2px solid var(--ink);color:var(--ink);background:transparent}
 .btn.fill{background:var(--ink);color:var(--bg)}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--coral);outline-offset:3px}
 .u{color:var(--blue)}.s{color:var(--coral)}
@@ -33,7 +33,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 
 <style>
 nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:18px;padding-bottom:0}
-.logo{display:flex;align-items:center;gap:10px;font:600 19px Sora,sans-serif;color:var(--ink);text-decoration:none}
+.logo{display:flex;align-items:center;gap:10px;font:600 19px Space Grotesk,sans-serif;color:var(--ink);text-decoration:none}
 .logo i{width:34px;height:34px;border-radius:10px;background:var(--butter);display:grid;place-items:center;font-style:normal;color:#1f3358;transform:rotate(-6deg)}
 .crumb{font-weight:700;color:var(--sub);font-size:15px}
 .crumb a{color:var(--sub);text-decoration:none;display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
@@ -53,7 +53,7 @@ nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-
 .key p{margin:12px 0 0;font-size:15px;color:var(--sub)}
 </style>
 <nav class="band wrap" aria-label="Main">
-  <a class="logo" href="../../"><i aria-hidden="true">✎</i>i should be studying</a>
+  <a class="logo" href="../../"><i aria-hidden="true">∫</i>i should be studying</a>
   <div class="crumb"><a href="../../">Home</a> / <a href="../">Digital arithmetic</a> / <span>Overflow</span></div>
 </nav>
 <header class="band wrap head">
@@ -74,10 +74,10 @@ nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-
 @media(min-width:900px){.inputs{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr)}}
 .opts{display:flex;flex-direction:column;gap:12px}
 .seg{display:inline-flex;gap:4px;background:var(--wall);padding:4px;border-radius:999px;width:fit-content}
-.seg button{min-height:40px;padding:0 16px;border:0;border-radius:999px;background:transparent;color:var(--sub);font:700 14px Nunito,sans-serif;cursor:pointer}
+.seg button{min-height:40px;padding:0 16px;border:0;border-radius:999px;background:transparent;color:var(--sub);font:700 14px Inter,sans-serif;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(20,40,80,.15)}
 .lbl{font-size:13px;font-weight:700;color:var(--sub);margin-bottom:4px}
-.opts select{height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:700 14px Nunito,sans-serif;padding:0 10px}
+.opts select{height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:700 14px Inter,sans-serif;padding:0 10px}
 .num h3{font-size:16px;margin-bottom:6px}
 .bits{display:flex;gap:4px;flex-wrap:wrap}
 .bits button{width:40px;height:44px;border-radius:9px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:500 19px "JetBrains Mono",monospace;cursor:pointer}
@@ -109,7 +109,7 @@ nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-
 .meta{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14px;color:var(--sub);margin-bottom:10px;font-weight:700}
 .pill{padding:4px 12px;border-radius:999px;background:var(--wall);color:var(--ink)}
 .cols{display:grid;justify-content:start;gap:2px 0;font:500 18px "JetBrains Mono",monospace;overflow-x:auto;padding-bottom:4px}
-.cols .k{font:700 13px Nunito,sans-serif;color:var(--sub);padding-right:12px;align-self:center;white-space:nowrap}
+.cols .k{font:700 13px Inter,sans-serif;color:var(--sub);padding-right:12px;align-self:center;white-space:nowrap}
 .cols span.c{width:34px;height:34px;display:grid;place-items:center;border-radius:7px}
 .cols .cy{font-size:13px;color:var(--coral);height:22px}
 .cols .now{background:var(--glow);outline:2px solid var(--butter)}
@@ -119,7 +119,7 @@ nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-
 @media(max-width:600px){.cols span.c{width:28px;height:30px;font-size:15px}}
 .flags{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
 .flag{border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;text-align:center}
-.flag b{display:block;font:600 22px Sora,sans-serif}
+.flag b{display:block;font:600 22px Space Grotesk,sans-serif}
 .flag span{font-size:12px;color:var(--sub);font-weight:700}
 .flag.on{background:var(--glow);border-color:var(--butter)}
 .flag.hide b{opacity:.15}
@@ -128,12 +128,12 @@ nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-
 .vc{border-radius:14px;padding:12px 14px;border:1.5px solid var(--line);transition:background .3s}
 .vc h3{font-size:15px;margin-bottom:4px}
 .vc p{margin:0;font-size:14.5px;color:var(--sub)}
-.vc .big{font:600 19px Sora,sans-serif;margin:2px 0 4px;color:var(--ink)}
+.vc .big{font:600 19px Space Grotesk,sans-serif;margin:2px 0 4px;color:var(--ink)}
 .vc.bad{background:var(--coralbg);border-color:var(--coral)}.vc.ok{background:var(--sagebg);border-color:var(--sage)}
 .vc.hide{opacity:.35}
 .cap{font-size:17px;line-height:1.6;min-height:84px;margin:14px 0 12px}
 .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.ctl select{height:44px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:700 14px Nunito,sans-serif;padding:0 10px}
+.ctl select{height:44px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:700 14px Inter,sans-serif;padding:0 10px}
 .keys{font-size:13px;color:var(--mute);margin-left:auto}
 @media(max-width:600px){.keys{display:none}}
 </style>
@@ -192,7 +192,7 @@ table.sg{width:100%;border-collapse:collapse;font-size:15px}
 .quiz{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:clamp(16px,2.6vw,28px);display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:900px){.quiz{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .qq{font:500 clamp(22px,3vw,30px)/1.5 "JetBrains Mono",monospace}
-.qq small{display:block;font:700 14px Nunito,sans-serif;color:var(--sub)}
+.qq small{display:block;font:700 14px Inter,sans-serif;color:var(--sub)}
 .ask{display:grid;gap:12px}
 .ask .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .ask .row b{min-width:150px;font-size:15px}
@@ -290,14 +290,14 @@ const pt=(k,r)=>{const t=k/(1<<n)*2*Math.PI;return[C+r*Math.sin(t),C-r*Math.cos(
 function wheelBase(){const N2=1<<n;let h='';
 h+=`<circle cx="${C}" cy="${C}" r="${RT}" fill="none" stroke="var(--line)" stroke-width="14"/>`;
 for(let k=0;k<N2;k++){const[x1,y1]=pt(k,RT-7),[x2,y2]=pt(k,RT+7);h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--mute)" stroke-width="${n===4?1.5:.6}" opacity=".6"/>`;
-const lab=n===4||k%32===0;if(lab){const[ux,uy]=pt(k,RT+26);h+=`<text x="${ux}" y="${uy}" text-anchor="middle" dominant-baseline="central" font-size="${n===4?14:11}" font-weight="700" fill="var(--blue)" font-family="Nunito,sans-serif">${k}</text>`;
+const lab=n===4||k%32===0;if(lab){const[ux,uy]=pt(k,RT+26);h+=`<text x="${ux}" y="${uy}" text-anchor="middle" dominant-baseline="central" font-size="${n===4?14:11}" font-weight="700" fill="var(--blue)" font-family="Inter,sans-serif">${k}</text>`;
 if(n===4){const[bx,by]=pt(k,RT-30);h+=`<text x="${bx}" y="${by}" text-anchor="middle" dominant-baseline="central" font-size="10.5" fill="var(--sub)" font-family="JetBrains Mono,monospace">${bs(k)}</text>`}
-const[sx,sy]=pt(k,n===4?RT-62:RT-30);h+=`<text x="${sx}" y="${sy}" text-anchor="middle" dominant-baseline="central" font-size="${n===4?14:11}" font-weight="700" fill="var(--coral)" font-family="Nunito,sans-serif">${sg(sv(k))}</text>`}}
+const[sx,sy]=pt(k,n===4?RT-62:RT-30);h+=`<text x="${sx}" y="${sy}" text-anchor="middle" dominant-baseline="central" font-size="${n===4?14:11}" font-weight="700" fill="var(--coral)" font-family="Inter,sans-serif">${sg(sv(k))}</text>`}}
 const line=(k,col,id)=>{const[x1,y1]=pt(k-.5,RT-24),[x2,y2]=pt(k-.5,RT+22);return`<line id="${id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="5" stroke-linecap="round"/>`};
 h+=line(0,'var(--blue)','lnU')+line(half(),'var(--coral)','lnS');
 h+=`<path id="arcW" fill="none" stroke-width="7" stroke-linecap="round" opacity=".75"/>`;
 h+=`<circle id="mA" r="9" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/><circle id="mR" r="9" fill="var(--butter)" stroke="var(--ink)" stroke-width="2" opacity="0"/><circle id="mP" r="7" fill="var(--ink)" opacity="0"/>`;
-h+=`<text id="cT" x="${C}" y="${C-8}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)" font-family="Sora,sans-serif"></text><text id="cS" x="${C}" y="${C+14}" text-anchor="middle" font-size="12.5" fill="var(--sub)" font-family="Nunito,sans-serif"></text>`;
+h+=`<text id="cT" x="${C}" y="${C-8}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)" font-family="Space Grotesk,sans-serif"></text><text id="cS" x="${C}" y="${C+14}" text-anchor="middle" font-size="12.5" fill="var(--sub)" font-family="Inter,sans-serif"></text>`;
 $('wheel').innerHTML=`<title id="whT">Number wheel: outer ring unsigned values, ${n===4?'middle ring bit patterns, ':''}inner ring signed values</title>`+h}
 function arcPath(k0,steps){if(steps===0)return'';const N2=1<<n,dir=steps>0?1:0;const[x0,y0]=pt(k0,RT),[x1,y1]=pt(k0+steps,RT);const large=Math.abs(steps)>N2/2?1:0;return`M${x0} ${y0} A${RT} ${RT} 0 ${large} ${dir} ${x1} ${y1}`}
 function wheelState(f,anim){cancelAnimationFrame(raf);const r=f.r;const[ax,ay]=pt(A,RT);$('mA').setAttribute('cx',ax);$('mA').setAttribute('cy',ay);
@@ -370,5 +370,44 @@ try{const s=JSON.parse(localStorage.getItem('ovf')||'null');if(s&&(s.n===4||s.n=
 refresh();newQ();
 }
 </script>
+<style id="theme">
+body{font-family:Inter,system-ui,sans-serif!important;font-size:16.5px;background:radial-gradient(1100px 520px at 78% -8%,light-dark(rgba(8,135,138,.08),rgba(61,219,217,.11)),transparent 62%),linear-gradient(var(--gridbg) 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,var(--gridbg) 1px,transparent 1px) 0 0/48px 48px,var(--bg)!important}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif!important;letter-spacing:-.02em}
+h1{letter-spacing:-.035em}
+.hand{font-family:"JetBrains Mono",ui-monospace,monospace!important;font-weight:400!important}
+.aside{font-size:15px!important;color:var(--acc)!important;transform:none!important;margin-top:12px!important}
+h1 span::after{display:none!important}
+.logo{font-family:"Space Grotesk",sans-serif!important;font-size:17px!important}
+.logo i{background:var(--glow)!important;border:1px solid var(--acc);color:var(--acc)!important;transform:none!important;border-radius:8px!important;font:500 16px "JetBrains Mono",monospace!important;width:30px!important;height:30px!important}
+.btn{border-radius:8px!important;border:1px solid var(--line)!important;background:var(--card);font-family:Inter,sans-serif!important;font-weight:500!important}
+.btn:hover{border-color:var(--acc)!important}
+.btn.fill,.btn.pri{background:var(--acc)!important;color:var(--onacc)!important;border-color:var(--acc)!important;font-weight:600!important}
+.seg,.views,.modes{border-radius:10px!important;border:1px solid var(--line);background:var(--wall)!important}
+.seg button,.views button,.modes button{border-radius:7px!important;font-family:Inter,sans-serif!important;font-weight:500!important}
+.seg button[aria-pressed=true],.views button[aria-pressed=true],.modes button[aria-pressed=true]{background:var(--glow)!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--acc)!important}
+.icard{background-image:none!important;border-radius:12px!important}
+.icard:hover{transform:translateY(-3px)!important;border-color:var(--acc)!important}
+.icard::before,.formula::before,.insp::before,.key::before,.note::before,.divider::before{display:none!important}
+.icard .go{color:var(--acc)!important}
+.tag{background:var(--glow)!important;color:var(--acc)!important;border-radius:6px!important;font-family:"JetBrains Mono",monospace!important;font-weight:500!important}
+.note{background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line);border-left:2px solid var(--acc);border-radius:12px!important;transform:none!important}
+.note h2,.note h3{color:var(--ink)!important}.note p{color:var(--sub)}
+.note .btn{border-color:var(--line)!important;color:var(--ink)!important}
+.stage,.panel,.pane,.bench,.insp,.formula,.key,.code,.tcard,.log,.inputs,.quiz,.calc,.chk .card,.bk,.next,.fast{border-radius:14px!important}
+.next{border:1px dashed var(--line)!important}.next .hand{font-size:15px!important;color:var(--acc)!important}
+.divider{border-radius:0 14px 14px 14px!important}
+.tabchip{background:var(--glow)!important;color:var(--acc)!important;font:500 13px "JetBrains Mono",monospace!important;border:1px solid var(--line);border-bottom:0}
+.chip{border-radius:8px!important;font-family:"JetBrains Mono",monospace!important;font-weight:400!important;font-size:13.5px!important}
+.tip{font-family:Inter,sans-serif!important;font-size:19px!important;font-weight:500!important;color:var(--ink)}
+.dot.on{background:var(--acc)!important}
+footer .hand{font-size:13px!important;color:var(--mute)!important;display:block;margin-top:4px}
+footer .hand::before{content:"// "}
+.pill{border-radius:6px!important;font-family:"JetBrains Mono",monospace!important;font-weight:500!important;font-size:13px}
+.pill.c{background:var(--coralbg)!important}
+.bits b.y{background:var(--butter)!important;border-color:var(--butter)!important;color:#03201f!important}
+.bits b.c{background:var(--coralbg)!important;border-color:var(--coral)!important;color:var(--coral)!important}
+.nl a:hover{color:var(--acc)!important}
+.crumb a:hover{color:var(--acc)!important}
+</style>
 </body>
 </html>
